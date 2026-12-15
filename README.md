@@ -2,26 +2,93 @@
 
 Vietnamese listed-equity market data and reproducible ingestion tools.
 
+## DNSE matched-trade ticks for repository stocks
+
+The manual workflow [DNSE all-stock tick backfill](.github/workflows/all-stock-tick-backfill.yml)
+collects historical matched-trade records for the 14 ticker folders already in
+this repository: ACB, BID, BSR, CTG, FPT, GAS, HDB, HPG, LPB, MBB, MCH, MSN,
+MWG, and SAB.
+
+### One-time setup
+
+1. Revoke/rotate any DNSE API key pair that has been shared in chat, email,
+   source code, logs, or another untrusted place.
+2. In GitHub, open **Settings → Secrets and variables → Actions** and create
+   repository secrets:
+   - `DNSE_API_KEY`: the replacement DNSE API key.
+   - `DNSE_API_SECRET`: the replacement DNSE API secret.
+3. The workflow also accepts the legacy secret name `DNSE_API_SECRET_KEY`
+   as a fallback, but `DNSE_API_SECRET` is the recommended name.
+
+Never put credentials in source files, commits, workflow inputs, artifacts, or
+a populated `.env` file. The checked-in `.env.example` contains placeholders only.
+
+### Run a backfill
+
+Open **Actions → DNSE all-stock tick backfill → Run workflow**.
+
+- `symbols=REPO` runs every one of the 14 tickers. A comma-separated subset
+  such as `MBB,HPG,ACB` runs only those tickers.
+- Leave `start_date` blank to use each ticker's first trading date recorded
+  in the repository. Set a date to override it for all selected tickers.
+- Leave `end_date` blank to use today's date in Vietnam.
+- `boards=G1` collects regular-lot matched trades. Set `ALL` to request all
+  six DNSE boards (G1, G4, T1, T3, T4, T6). Board data stays partitioned.
+- Keep `request_pause` at or above 0.4 seconds unless DNSE confirms a different
+  request budget for the key.
+
+The workflow runs one ticker at a time, resumes completed dates, retries
+transient request failures, and commits successful raw daily files plus the
+coverage manifest to the matching ticker directory.
+
+### Output and coverage
+
+For example, MBB files are written as:
+
+```
+MBB/
+  data/raw/dnse/trades/board=G1/year=2026/MBB_2026-01-05.jsonl.gz
+  metadata/dnse_tick_coverage.csv
+```
+
+Each gzip JSONL line is an original DNSE trade record. The coverage manifest
+records date, symbol, board, status, record/page counts, file path, SHA-256,
+first/last timestamps, retrieval time, and errors. Status values:
+- `OK`: DNSE returned trade records and the daily file was saved.
+- `EMPTY`: the API request succeeded but returned no trades for that date/board.
+- `ERROR`: the date/board could not be verified; a later workflow run retries it.
+- `EXISTING`: an existing daily file was validated and adopted into the manifest.
+
+The requested date range is not a promise of available history. DNSE's
+historical-trades endpoint accepts at most one calendar day per request and
+uses `nextPageToken` for pagination; published documentation does not promise
+that every account can retrieve every date since a stock's listing. Use the
+manifest to establish the actual oldest/latest returned records and gaps.
+Do not interpret EMPTY as proof that DNSE retains all dates, and do not fill
+missing ticks with OHLCV bars, interpolated values, or synthetic trades.
+
+This workflow covers the 14 stock symbols in this repository, not every
+Vietnam-listed security. Confirm DNSE's data-use and redistribution terms
+before making any raw-data repository public.
+
 ## HPG tick data
 
-The `HPG/` directory contains the HPG ingestion contract and is the target for
-raw DNSE trade-print files. Historical trade availability depends on DNSE's
-server-side retention and the credentials' entitlements; the repository does
-not claim a date range until a successful backfill has been measured.
-
-Run the manually triggered workflow
-[`HPG DNSE tick backfill`](.github/workflows/hpg-tick-backfill.yml) after adding
-the repository Actions secrets `DNSE_API_KEY` and `DNSE_API_SECRET_KEY`.
-The workflow publishes its output as a downloadable Actions artifact; it does
-not commit potentially large market-data files into Git history. DNSE's public
-documentation specifies one-day query windows and paginated results, but does
-not state historical retention for HPG. Actual coverage must be verified by
-running the collector.
+The `HPG/` directory also contains a dedicated HPG ingestion contract and
+collector. Its separate workflow is
+[`HPG DNSE tick backfill`](.github/workflows/hpg-tick-backfill.yml). It uses
+the legacy Actions secret `DNSE_API_SECRET_KEY` and publishes an artifact.
 
 ## SAB tick data
 
-The `SAB/` directory contains a DNSE historical matched-trade collector, source catalogue, and a manual GitHub Actions workflow. The requested date range begins on SAB's first HOSE trading date (2016-12-06), but actual historical coverage depends on DNSE retention and account entitlement. Downloads are published as workflow artifacts rather than committed raw into Git history until redistribution terms are confirmed.
+The `SAB/` directory contains a DNSE historical matched-trade collector,
+source catalogue, and a manual workflow. Its requested date range begins on
+SAB's first HOSE trading date (2016-12-06), subject to DNSE retention and
+account entitlement. That dedicated workflow publishes an artifact.
 
 ## LPB tick data
 
-The `LPB/` directory contains the DNSE matched-trade downloader, source catalogue, and manual historical backfill workflow. The requested history begins on LPB's first trading day (2017-10-05); actual availability is determined from the generated coverage manifest. The workflow publishes raw daily/board partitions and `coverage.csv` as an artifact rather than committing potentially large provider data into Git history.
+The `LPB/` directory contains a DNSE matched-trade downloader, source
+catalogue, and a manual historical backfill workflow. Its requested history
+begins on LPB's first trading day (2017-10-05), subject to actual DNSE
+availability. That dedicated workflow publishes raw partitions and a coverage
+manifest as an artifact.

@@ -1,0 +1,71 @@
+name: BSR market data
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bsr-market-data.yml"
+      - "BSR/download_eod.py"
+  workflow_dispatch:
+  schedule:
+    - cron: "20 11 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bsr-market-data
+  cancel-in-progress: false
+
+jobs:
+  daily-eod:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download BSR daily OHLCV
+        run: python BSR/download_eod.py --start-year 2018
+      - name: Commit daily OHLCV
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BSR/data/eod
+          if ! git diff --cached --quiet; then
+            git commit -m "Add/update BSR daily OHLCV history"
+            git push
+          else
+            echo "No BSR daily OHLCV changes."
+          fi
+
+  tick-history:
+    if: ${{ secrets.DNSE_API_KEY != '' && secrets.DNSE_API_SECRET != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install DNSE SDK
+        run: python -m pip install -r BSR/requirements.txt
+      - name: Download BSR tick executions
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+        run: python BSR/download_ticks.py --start 2018-03-01 --end "$(date -u +%F)" --boards G1
+      - name: Commit tick history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add BSR/data
+          if ! git diff --cached --quiet; then
+            git commit -m "Add/update BSR historical tick data"
+            git push
+          else
+            echo "No BSR tick data changes."
+          fi

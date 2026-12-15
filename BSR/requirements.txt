@@ -1,1 +1,2 @@
 dnse-sdk-openapi
+tzdata>=2024.1

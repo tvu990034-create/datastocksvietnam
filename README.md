@@ -1,0 +1,16 @@
+# datastocksvietnam
+
+Vietnamese listed-equity market data and reproducible ingestion tools.
+
+## HPG tick data
+
+The `HPG/` directory contains the HPG ingestion contract and is the target for
+raw DNSE trade-print files. Historical trade availability depends on DNSE's
+server-side retention and the credentials' entitlements; the repository does
+not claim a date range until a successful backfill has been measured.
+
+Run the manually triggered workflow
+[`HPG DNSE tick backfill`](.github/workflows/hpg-tick-backfill.yml) after adding
+the repository Actions secrets `DNSE_API_KEY` and `DNSE_API_SECRET_KEY`.
+The workflow publishes its output as a downloadable Actions artifact; it does
+not commit potentially large market-data files into Git history.

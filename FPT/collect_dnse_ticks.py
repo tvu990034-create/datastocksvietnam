@@ -49,7 +49,7 @@ def required_env(name: str) -> str:
 
 def make_headers(method: str, path: str, api_key: str, api_secret: str) -> dict[str, str]:
     """Build DNSE HTTP Signature headers using the official documented format."""
-    date_header_name = os.getenv("DATE_HEADER", "Date").strip()
+    date_header_name = os.getenv("DATE_HEADER", "X-Aux-Date").strip()
     if not date_header_name:
         raise RuntimeError("DATE_HEADER cannot be empty")
 

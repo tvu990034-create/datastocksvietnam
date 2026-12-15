@@ -36,8 +36,8 @@ def signed_headers(method: str, path: str, api_key: str, secret: str) -> dict[st
     nonce = uuid.uuid4().hex
     header_key = DATE_HEADER.lower()
     signing = (
-        f"(request-target): {method.lower()} {path}\\n"
-        f"{header_key}: {date_value}\\n"
+        f"(request-target): {method.lower()} {path}\n"
+        f"{header_key}: {date_value}\n"
         f"nonce: {nonce}"
     )
     digest = hmac.new(secret.encode(), signing.encode(), hashlib.sha256).digest()

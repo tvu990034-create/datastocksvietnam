@@ -44,24 +44,24 @@ jobs:
 
       - name: Run HPG historical tick collector
         env:
-          DNSE_API_KEY: \${{ secrets.DNSE_API_KEY }}
-          DNSE_API_SECRET_KEY: \${{ secrets.DNSE_API_SECRET_KEY }}
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET_KEY: ${{ secrets.DNSE_API_SECRET_KEY }}
           DNSE_API_VERSION: "2026-07-23"
         shell: bash
         run: |
           set -euo pipefail
-          END_DATE="\${{ inputs.end_date }}"
+          END_DATE="${{ inputs.end_date }}"
           if [[ -z "$END_DATE" ]]; then END_DATE="$(date -u +%F)"; fi
           python scripts/download_hpg_ticks.py \
-            --start-date "\${{ inputs.start_date }}" \
+            --start-date "${{ inputs.start_date }}" \
             --end-date "$END_DATE" \
-            --request-pause "\${{ inputs.request_pause }}"
+            --request-pause "${{ inputs.request_pause }}"
 
       - name: Upload HPG tick data and manifest
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hpg-dnse-ticks-\${{ github.run_number }}
+          name: hpg-dnse-ticks-${{ github.run_number }}
           path: HPG/
           if-no-files-found: warn
           compression-level: 0

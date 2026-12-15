@@ -17,7 +17,7 @@ LPB's first trading day on UPCoM was **2017-10-05**. This is the earliest date r
 
 ## Download
 
-Python 3.9+ is recommended.
+Python 3.10+ is required.
 
 ```bash
 python -m pip install -r LPB/requirements.txt

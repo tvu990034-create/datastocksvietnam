@@ -1,2 +1,3 @@
 One-shot trigger for the all-symbol, all-board DNSE historical matched-trade backfill.
 Retry after adding the DNSE SDK runtime dependencies (websockets and msgpack).
+Retry full all-symbol backfill after fixing the SDK dependencies and concurrency queue.

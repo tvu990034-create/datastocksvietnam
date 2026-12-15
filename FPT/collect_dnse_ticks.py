@@ -219,13 +219,24 @@ def write_daily_file(rows: list[dict], board_id: str, trade_date: date) -> Path:
     try:
         with gzip.open(temporary, "wt", encoding="utf-8", newline="\n") as handle:
             for row in rows:
-                if row.get("symbol") not in (None, "FPT"):
+                if row.get("symbol") != "FPT":
                     raise RuntimeError(
-                        f"Unexpected symbol in DNSE response: {row.get('symbol')!r}"
+                        f"Unexpected or missing symbol in DNSE response: {row.get('symbol')!r}"
                     )
-                if row.get("boardId") not in (None, board_id):
+                if row.get("boardId") != board_id:
                     raise RuntimeError(
-                        f"Unexpected board in DNSE response: {row.get('boardId')!r}"
+                        f"Unexpected or missing board in DNSE response: {row.get('boardId')!r}"
+                    )
+                raw_time = row.get("time")
+                if not isinstance(raw_time, str):
+                    raise RuntimeError("DNSE trade record is missing its time field")
+                try:
+                    parsed_time = datetime.strptime(raw_time, "%Y-%m-%d %H:%M:%S.%f")
+                except ValueError as exc:
+                    raise RuntimeError(f"Unparseable DNSE trade time: {raw_time!r}") from exc
+                if parsed_time.date() != trade_date:
+                    raise RuntimeError(
+                        f"Trade time {raw_time!r} falls outside requested date {trade_date.isoformat()}"
                     )
                 handle.write(
                     json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n"

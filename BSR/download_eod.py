@@ -12,7 +12,7 @@ import csv
 import gzip
 import json
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent
 FIELDS = ["date", "open", "high", "low", "close", "volume", "source", "resolution", "price_unit"]
 SOURCE = "DNSE Entrade public chart API"
 SCALE = 1000.0  # stock prices are returned in thousand VND
+VN_TZ = timezone(timedelta(hours=7))
 
 
 def epoch_utc(d: date) -> int:
@@ -60,7 +61,7 @@ def fetch_year(year: int, timeout: int = 30) -> list[dict]:
     for i in range(n):
         try:
             stamp = int(arrays["t"][i])
-            row_date = datetime.fromtimestamp(stamp, tz=timezone.utc).date()
+            row_date = datetime.fromtimestamp(stamp, tz=VN_TZ).date()
             if row_date.year != year:
                 continue
             values = {}
@@ -114,7 +115,9 @@ def main() -> int:
             continue
         rows = fetch_year(year)
         if not rows:
-            print(f"WARNING {year}: DNSE returned no daily bars")
+            raise RuntimeError(
+                f"DNSE returned no daily bars for {year}; refusing to write an empty partition."
+            )
         path = write_year(year, rows, args.output)
         print(f"DONE {path}: {len(rows)} daily bars")
         if args.sleep:

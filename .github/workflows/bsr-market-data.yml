@@ -42,23 +42,27 @@ jobs:
           fi
 
   tick-history:
-    if: ${{ secrets.DNSE_API_KEY != '' && secrets.DNSE_API_SECRET != '' }}
     runs-on: ubuntu-latest
+    env:
+      DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+      DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
     steps:
       - name: Checkout
+        if: ${{ env.DNSE_API_KEY != '' && env.DNSE_API_SECRET != '' }}
         uses: actions/checkout@v4
       - name: Set up Python
+        if: ${{ env.DNSE_API_KEY != '' && env.DNSE_API_SECRET != '' }}
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install DNSE SDK
+        if: ${{ env.DNSE_API_KEY != '' && env.DNSE_API_SECRET != '' }}
         run: python -m pip install -r BSR/requirements.txt
       - name: Download BSR tick executions
-        env:
-          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
-          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+        if: ${{ env.DNSE_API_KEY != '' && env.DNSE_API_SECRET != '' }}
         run: python BSR/download_ticks.py --start 2018-03-01 --end "$(date -u +%F)" --boards G1
       - name: Commit tick history
+        if: ${{ env.DNSE_API_KEY != '' && env.DNSE_API_SECRET != '' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

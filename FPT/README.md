@@ -31,7 +31,7 @@ Never put credentials in this repository, source files, notebooks, issue comment
 - `DNSE_API_KEY`
 - `DNSE_API_SECRET`
 
-The collector uses the documented HMAC-SHA256 signing scheme. It creates a fresh UTC Date header and nonce for every request. The default date header is `Date`; if the API environment/account requires the alternate header documented by DNSE, set `DATE_HEADER=X-Aux-Date`. API version defaults to `2026-07-23` and can be overridden with `DNSE_API_VERSION`.
+The collector uses the documented HMAC-SHA256 signing scheme. It creates a fresh UTC Date header and nonce for every request. The current DNSE historical-trades documentation requires `X-Aux-Date`, which the collector uses by default. Override with `DATE_HEADER=Date` only if DNSE confirms your environment uses the alternate header. API version defaults to `2026-07-23` and can be overridden with `DNSE_API_VERSION`.
 
 ## Run
 
@@ -71,6 +71,15 @@ FPT/
 
 Each compressed JSONL file contains the raw trade objects in API response order. The manifest records the date, board, row/page counts, relative file path, retrieval time, status, and SHA-256 checksum. The API's `time` field is Vietnam time (GMT+7).
 
+## GitHub Actions download (no credentials in chat)
+
+The manual workflow `.github/workflows/fpt-tick-download.yml` can download a date range and attach the resulting compressed daily files as a short-lived workflow artifact. Before running it, add two repository Actions secrets under Settings → Secrets and variables → Actions:
+
+- `DNSE_API_KEY`
+- `DNSE_API_SECRET`
+
+Use newly rotated credentials. The workflow does not print them or commit the downloaded records to the public repository. Download the artifact from the completed workflow run. Only commit raw tick files after confirming DNSE redistribution rights.
+
 ## Public datasets found during source search
 
 - Hugging Face `datnkhptit/vn-stock-ohlcv`: FPT is included in a historical HOSE OHLCV collection starting in 2014, but it is **daily price data, not ticks**. The dataset is gated and lists its license as `other`; access conditions must be reviewed before use or redistribution: https://huggingface.co/datasets/datnkhptit/vn-stock-ohlcv
@@ -91,3 +100,8 @@ For each retrieval, verify:
 3. Trade timestamps are parseable and fall on the requested Vietnam date.
 4. No pages are silently truncated; compare row/page counts and retain the manifest.
 5. The earliest available date is established empirically, not inferred from daily OHLCV coverage.
+
+
+## Alternate provider found
+
+FinLens documents FPT tick-by-tick data from 2022 and exposes `client.intraday.stock.ticks("FPT", date="YYYY-MM-DD")` (one symbol and one session per call). It requires a separate FinLens API key; the repository does not contain one. Provider documentation: https://pypi.org/project/finlens/ and https://docs.finlens.vn/python-sdk/cai-dat. Do not confuse this with daily OHLCV.

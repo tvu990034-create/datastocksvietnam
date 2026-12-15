@@ -299,6 +299,9 @@ def main() -> int:
         if requested_days and args.request_pause > 0:
             time.sleep(args.request_pause)
         requested_days += 1
+        if requested_days and args.request_pause > 0:
+            time.sleep(args.request_pause)
+        requested_days += 1
         print(f"[FETCH] {day_text}", flush=True)
         started = time.monotonic()
         try:

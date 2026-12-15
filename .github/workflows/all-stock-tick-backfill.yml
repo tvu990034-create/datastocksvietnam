@@ -36,7 +36,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: dnse-all-stock-tick-backfill
+  # Each backfill run gets its own group; matrix jobs remain serialized by max-parallel.
+  group: dnse-all-stock-tick-backfill-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:

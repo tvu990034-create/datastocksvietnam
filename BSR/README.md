@@ -57,6 +57,7 @@ BSR/
   data/
     2018/
       BSR_G1_2018-03.csv.gz
+      BSR_G1_2018-03_coverage.csv
       BSR_G1_2018-04.csv.gz
     2019/
       BSR_G1_2019-01.csv.gz

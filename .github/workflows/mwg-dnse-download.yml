@@ -1,6 +1,12 @@
 name: Download MWG DNSE historical trades
 
 on:
+  # The one-time push trigger lets the initial backfill start automatically after this file is updated.
+  # Future data commits do not trigger another download.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mwg-dnse-download.yml'
   workflow_dispatch:
     inputs:
       start_date:
@@ -16,7 +22,7 @@ on:
       boards:
         description: G1 or ALL or comma-separated DNSE board IDs
         required: true
-        default: 'G1'
+        default: 'ALL'
         type: string
 
 permissions:
@@ -45,17 +51,17 @@ jobs:
         env:
           DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
           DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
-          START_DATE: ${{ inputs.start_date }}
-          END_DATE: ${{ inputs.end_date }}
-          BOARDS: ${{ inputs.boards }}
+          START_DATE: ${{ github.event.inputs.start_date || '2014-07-14' }}
+          END_DATE: ${{ github.event.inputs.end_date || '2026-12-15' }}
+          BOARDS: ${{ github.event.inputs.boards || 'ALL' }}
         run: >-
           python data/MWG/scripts/download_dnse_trades.py
           --start "$START_DATE" --end "$END_DATE" --boards "$BOARDS"
       - name: Commit downloaded files and manifest
         env:
-          START_DATE: ${{ inputs.start_date }}
-          END_DATE: ${{ inputs.end_date }}
-          BOARDS: ${{ inputs.boards }}
+          START_DATE: ${{ github.event.inputs.start_date || '2014-07-14' }}
+          END_DATE: ${{ github.event.inputs.end_date || '2026-12-15' }}
+          BOARDS: ${{ github.event.inputs.boards || 'ALL' }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

@@ -300,8 +300,11 @@ def main() -> int:
         end_date = datetime.now(VN_TZ).date()
     if start_date > end_date:
         parser.error("--start-date must be on or before --end-date")
-    if args.limit < 1 or args.pause < 0 or args.retries < 0:
-        parser.error("--limit must be positive; --pause and --retries cannot be negative")
+    if args.limit < 1 or args.pause < 0.4 or args.retries < 0:
+        parser.error(
+            "--limit must be positive, --pause must be at least 0.4 seconds, "
+            "and --retries cannot be negative"
+        )
 
     api_key = os.getenv("DNSE_API_KEY", "").strip()
     api_secret = (

@@ -406,10 +406,10 @@ def main() -> int:
                         "pages": "0",
                         "file": "",
                         "downloaded_at_utc": datetime.now(timezone.utc).isoformat(),
-                        "error": f"{type(exc).__name__}: {exc}"[:500],
+                        "error": f"{type(exc).__name__}: request failed",
                     })
                     print(
-                        f"ERROR {trade_date} {board}: {type(exc).__name__}: {exc}",
+                        f"ERROR {trade_date} {board}: request failed ({type(exc).__name__})",
                         file=sys.stderr,
                         flush=True,
                     )

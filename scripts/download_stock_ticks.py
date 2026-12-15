@@ -430,7 +430,18 @@ def main() -> int:
         f"errors={errors}; manifest={manifest_path.relative_to(ROOT)}",
         flush=True,
     )
-    # Per-date failures remain in the manifest and are retried on the next run.
+    # Failed dates remain in the manifest and are retried by the next run.
+    # Return a failing exit code so GitHub Actions does not mark an incomplete
+    # backfill as successful; the workflow's always() commit step still saves
+    # successful files and the error manifest for later resumption.
+    if errors:
+        print(
+            f"Backfill incomplete: {errors} date/board requests failed. "
+            "Successful files and the manifest were preserved; re-run to retry errors.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 1
     return 0
 
 

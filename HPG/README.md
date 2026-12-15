@@ -40,8 +40,6 @@ totalVolumeTraded, grossTradeAmount, highestPrice, lowestPrice, openPrice, time`
 Each output row also includes `trade_date` and `source`. Time values are
 preserved in the format returned by DNSE (Vietnam time, GMT+7). The collector
 does not deduplicate on timestamp/price/quantity/side, because two distinct
-prints can legitimately share those values. The collector
-does not deduplicate on timestamp/price/quantity/side, because two distinct
 prints can legitimately share those values.
 
 ## Run locally
@@ -56,7 +54,9 @@ export DNSE_API_SECRET_KEY="..."
 python scripts/download_hpg_ticks.py --start-date 2007-11-15 --end-date 2026-12-15
 ```
 
-HPG first began trading on HOSE on 2007-11-15; the default backfill begins on that date. The collector stops after 20 failed dates by default to avoid spending hours traversing an unsupported historical range. The collector resumes from existing daily files and completed dates recorded
+HPG first began trading on HOSE on 2007-11-15 ([company source](https://www.hoaphat.com.vn/tin-tuc/hoa-phat-nhan-bang-khen-cua-bo-tai-chinh.html)); the default backfill begins on that date. The collector stops after 20 failed dates by default to avoid spending hours traversing an unsupported historical range.
+
+The collector resumes from existing daily files and completed dates recorded
 in `manifest.json`. It requests each date separately and follows
 `nextPageToken` until the server reports no next page. Authentication follows
 DNSE's HMAC-SHA256 signing scheme using a fresh nonce and the `X-Aux-Date`

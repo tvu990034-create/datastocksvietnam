@@ -1,0 +1,92 @@
+name: LPB DNSE historical tick backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "First Vietnam trading date (LPB began trading on 2017-10-05)"
+        required: true
+        default: "2017-10-05"
+        type: string
+      end_date:
+        description: "Last Vietnam trading date, inclusive (blank = today, Vietnam time)"
+        required: false
+        default: ""
+        type: string
+      boards:
+        description: "DNSE boards to collect"
+        required: true
+        default: "G1,G4,T1,T3,T4,T6"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lpb-dnse-historical-backfill
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Verify DNSE credentials are configured
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+        shell: bash
+        run: |
+          if [[ -z "$DNSE_API_KEY" || -z "$DNSE_API_SECRET" ]]; then
+            echo "::error::Add DNSE_API_KEY and DNSE_API_SECRET under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: LPB/requirements.txt
+
+      - name: Install DNSE SDK
+        run: python -m pip install --upgrade pip -r LPB/requirements.txt
+
+      - name: Download LPB matched trades
+        id: download
+        continue-on-error: true
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+          DNSE_API_VERSION: "2026-07-23"
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+          BOARDS: ${{ inputs.boards }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--start "$START_DATE" --boards "$BOARDS" --limit 1000 --sleep 0.25 --max-retries 5)
+          if [[ -n "$END_DATE" ]]; then
+            args+=(--end "$END_DATE")
+          fi
+          python LPB/scripts/download_dnse_trades.py "${args[@]}"
+
+      - name: Upload raw tick data and coverage manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LPB-ticks-${{ inputs.start_date }}-to-${{ inputs.end_date || 'today' }}
+          path: LPB/data/
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 0
+
+      - name: Mark the run failed if DNSE returned errors
+        if: steps.download.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "The downloader reported errors. Download the artifact and inspect LPB/data/coverage.csv; error days are not successful empty days."
+          exit 1

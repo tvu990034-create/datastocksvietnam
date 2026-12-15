@@ -73,10 +73,10 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add MSN/data MSN/metadata/coverage.json
+          git add -A MSN/
           if git diff --cached --quiet; then
             echo "No new data or manifest changes to commit."
           else
-            git commit -m "Backfill MSN DNSE trades ($START_DATE to ${END_DATE:-today})"
+            git commit -m "Backfill MSN DNSE trades"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi

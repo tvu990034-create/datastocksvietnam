@@ -1,14 +1,10 @@
 name: DNSE all-stock tick backfill
 
 on:
-  push:
-    paths:
-      - ".github/workflows/all-stock-tick-backfill.yml"
-      - ".github/run-dnse-all-stocks"
   workflow_dispatch:
     inputs:
       symbols:
-        description: "REPO = all 14 repository tickers; or comma-separated symbols such as MBB,HPG,ACB"
+        description: "REPO = all 15 repository tickers; or comma-separated symbols such as MBB,HPG,ACB"
         required: true
         default: "REPO"
         type: string
@@ -23,7 +19,7 @@ on:
         default: ""
         type: string
       boards:
-        description: "G1 = regular-lot matched trades; ALL = all six boards"
+        description: "G1 = regular-lot matched trades; ALL = all six DNSE boards"
         required: true
         default: "ALL"
         type: string
@@ -41,28 +37,57 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      symbols: ${{ steps.set-matrix.outputs.symbols }}
+    steps:
+      - name: Validate ticker selection
+        id: set-matrix
+        env:
+          REQUESTED_SYMBOLS: ${{ inputs.symbols || 'REPO' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+
+          allowed = [
+              "ACB", "BID", "BSR", "CTG", "FPT", "GAS", "GVR", "HDB",
+              "HPG", "LPB", "MBB", "MCH", "MSN", "MWG", "SAB",
+          ]
+          requested = os.environ["REQUESTED_SYMBOLS"].strip().upper()
+
+          if requested in ("REPO", "ALL"):
+              selected = allowed
+          else:
+              selected = list(dict.fromkeys(
+                  part.strip() for part in requested.split(",") if part.strip()
+              ))
+              invalid = sorted(set(selected) - set(allowed))
+              if not selected:
+                  raise SystemExit("Select REPO or provide at least one ticker.")
+              if invalid:
+                  raise SystemExit(
+                      "Unknown ticker(s): " + ", ".join(invalid)
+                      + ". Supported: " + ", ".join(allowed)
+                  )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("symbols=" + json.dumps(selected) + "\n")
+          print("Selected tickers: " + ", ".join(selected))
+          PY
+
   download:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        symbol:
-          - ACB
-          - BID
-          - BSR
-          - CTG
-          - FPT
-          - GAS
-          - HDB
-          - HPG
-          - LPB
-          - MBB
-          - MCH
-          - MSN
-          - MWG
-          - SAB
+        symbol: ${{ fromJSON(needs.prepare.outputs.symbols) }}
     steps:
       - name: Check out latest main branch
         uses: actions/checkout@v4

@@ -1,0 +1,68 @@
+name: HPG DNSE tick backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: Inclusive start date (YYYY-MM-DD); first try the earliest desired year
+        required: true
+        default: "2007-01-01"
+        type: string
+      end_date:
+        description: Inclusive end date (YYYY-MM-DD); leave blank to use today's UTC date
+        required: false
+        default: ""
+        type: string
+      request_pause:
+        description: Seconds between paginated requests (be conservative with API limits)
+        required: true
+        default: "0.25"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hpg-dnse-tick-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run HPG historical tick collector
+        env:
+          DNSE_API_KEY: \${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET_KEY: \${{ secrets.DNSE_API_SECRET_KEY }}
+          DNSE_API_VERSION: "2026-07-23"
+        shell: bash
+        run: |
+          set -euo pipefail
+          END_DATE="\${{ inputs.end_date }}"
+          if [[ -z "$END_DATE" ]]; then END_DATE="$(date -u +%F)"; fi
+          python scripts/download_hpg_ticks.py \
+            --start-date "\${{ inputs.start_date }}" \
+            --end-date "$END_DATE" \
+            --request-pause "\${{ inputs.request_pause }}"
+
+      - name: Upload HPG tick data and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hpg-dnse-ticks-\${{ github.run_number }}
+          path: HPG/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 90

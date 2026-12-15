@@ -1,0 +1,16 @@
+{
+  "dataset": "HPG_HOSE_G1_DNSE_MATCHED_TRADES",
+  "symbol": "HPG",
+  "market": "STO",
+  "board_id": "G1",
+  "source": "DNSE OpenAPI GET /price/HPG/trades",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "granularity": "matched trade prints",
+  "status": "not_downloaded",
+  "coverage": null,
+  "dates": {},
+  "notes": [
+    "No HPG tick rows have been downloaded into this repository yet.",
+    "Coverage must be established from successful DNSE responses."
+  ]
+}

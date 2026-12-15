@@ -1,0 +1,11 @@
+{
+  "symbol": "GAS",
+  "issuer": "Tong Cong ty Khi Viet Nam - CTCP (PV GAS)",
+  "exchange": "HOSE",
+  "first_trading_date": "2012-05-21",
+  "security_type": "equity",
+  "currency": "VND",
+  "primary_tick_source": "DNSE OpenAPI historical trades",
+  "source_url": "https://developers.dnse.com.vn/docs/dnse/get-history-trades/",
+  "listing_date_source": "https://www.pvgas.com.vn/bai-viet/le-trao-quyet-%C4%91inh-ni234m-yet-v224-ch224o-mung-ng224y-ch237nh-th%E1%BB%A9c-giao-d%E1%BB%8Bch-c%E1%BB%95-phi%E1%BA%BFu-t%E1%BB%95ng-c244ng-ty-kh237-vi%E1%BB%87t-nam"
+}

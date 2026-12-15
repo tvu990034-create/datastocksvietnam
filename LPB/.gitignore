@@ -1,0 +1,5 @@
+# Raw exchange data can be large and may have redistribution restrictions.
+/data/raw/
+/data/coverage.csv
+*.tmp
+.env

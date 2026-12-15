@@ -27,4 +27,4 @@ Research date: 2026-12-15.
 - Hugging Face BID tick artifact commit: https://huggingface.co/datasets/kotorii1/cinder-wren-ddd329ab/commit/b4dd89e9ba489cbcc08759a323a7ccbb19fc5ece
 - Hugging Face dataset card: https://huggingface.co/datasets/kotorii1/cinder-wren-ddd329ab
 - Hugging Face daily OHLCV dataset: https://huggingface.co/datasets/datnkhptit/vn-stock-ohlcv
-- BIDV listing announcement: https://www.bidv.com.vn/vn/quan-he-nha-dau-tu/thong-tin-co-phieu
+- BIDV listing announcement: https://bidv.com.vn/vn/ve-bidv/lich-su-phat-trien

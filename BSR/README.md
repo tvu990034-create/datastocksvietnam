@@ -24,14 +24,24 @@ References:
 
 Python 3.9+ is required.
 
+**Windows PowerShell**
+
+```powershell
+py -m pip install -r .\BSR\requirements.txt
+
+# Set these in the current PowerShell session; never paste secrets into source files.
+$env:DNSE_API_KEY = "your_full_api_key"
+$env:DNSE_API_SECRET = "your_full_api_secret"
+
+py .\BSR\download_ticks.py --start 2018-03-01 --end 2026-12-15 --boards G1
+```
+
+**Linux/macOS**
+
 ```bash
 python -m pip install -r BSR/requirements.txt
-
-# Set credentials in your shell; do not put them in source code or commit a .env file.
 export DNSE_API_KEY="your_full_api_key"
 export DNSE_API_SECRET="your_full_api_secret"
-
-# Regular board (continuous order-matching tape), from BSR's first trading day.
 python BSR/download_ticks.py --start 2018-03-01 --end 2026-12-15 --boards G1
 ```
 

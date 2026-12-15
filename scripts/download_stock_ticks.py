@@ -43,6 +43,7 @@ FIRST_TRADING_DATE = {
     "MSN": date(2009, 11, 5),
     "MWG": date(2014, 7, 14),
     "SAB": date(2016, 12, 6),
+    "GVR": date(2020, 3, 17),
 }
 
 MANIFEST_FIELDS = [

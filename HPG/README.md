@@ -38,7 +38,7 @@ The collector preserves the DNSE trade response fields:
 totalVolumeTraded, grossTradeAmount, highestPrice, lowestPrice, openPrice, time`
 
 Each output row also includes `trade_date` and `source`. Time values are
-preserved in the format returned by DNSE (Vietnam time, GMT+7). The collector does not deduplicate on timestamp/price/quantity/side, because two distinct prints can legitimately share those values. The collector
+preserved in the format returned by DNSE (Vietnam time, GMT+7). The collector
 does not deduplicate on timestamp/price/quantity/side, because two distinct
 prints can legitimately share those values.
 

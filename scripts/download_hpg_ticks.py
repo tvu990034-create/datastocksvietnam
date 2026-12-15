@@ -257,6 +257,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=45)
     parser.add_argument("--retries", type=int, default=5)
     parser.add_argument("--max-pages-per-day", type=int, default=10000)
+    parser.add_argument("--max-error-days", type=int, default=20, help="Stop after this many failed dates")
     parser.add_argument("--no-resume", action="store_true", help="Re-query dates already marked complete")
     args = parser.parse_args()
 
@@ -268,6 +269,8 @@ def main() -> int:
         parser.error("--limit must be between 1 and 100")
     if args.request_pause < 0:
         parser.error("--request-pause cannot be negative")
+    if args.max_error_days < 1:
+        parser.error("--max-error-days must be positive")
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -357,6 +360,9 @@ def main() -> int:
             manifest["last_run_updated_utc"] = datetime.now(timezone.utc).isoformat()
             atomic_json(manifest_path, manifest)
 
+        if errors >= args.max_error_days:
+            print(f"[STOP] reached max-error-days={args.max_error_days}; preserving partial manifest", flush=True)
+            break
         current += timedelta(days=1)
 
     completed = [

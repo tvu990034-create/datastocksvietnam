@@ -1,0 +1,71 @@
+# HPG tick data
+
+## Status
+
+- Raw tick files: **not yet downloaded**.
+- Primary source: DNSE OpenAPI historical matched trades.
+- Symbol: `HPG`; market: `STO` (HOSE); board: `G1` (round lot).
+- Requested granularity: individual matched-trade records, not OHLCV candles.
+- Historical coverage: **not yet established**. DNSE documents a maximum
+  one-day time window per request, but its public endpoint documentation does
+  not promise how many past years are retained for each account.
+
+## Layout after a successful backfill
+
+```text
+HPG/
+  README.md
+  manifest.json
+  2007/
+    HPG_2007-01-02.csv.gz
+    ...
+  2008/
+    ...
+  ...
+```
+
+A file is written only when DNSE returns matched trades for that date. The
+manifest records dates with data, dates with an empty response, row counts,
+pagination counts, and the observed first/last trade times. Weekends and market
+holidays can therefore legitimately have no CSV file.
+
+## Fields
+
+The collector preserves the DNSE trade response fields:
+
+`marketId, boardId, isin, symbol, matchPrice, matchQtty, side, avgPrice,
+totalVolumeTraded, grossTradeAmount, highestPrice, lowestPrice, openPrice, time`
+
+Each output row also includes `trade_date` and `source`. Time values are
+preserved in the format returned by DNSE (Vietnam time, GMT+7).
+
+## Run locally
+
+Install dependencies and set credentials in environment variables (never
+commit them):
+
+```bash
+python -m pip install -r requirements.txt
+export DNSE_API_KEY="..."
+export DNSE_API_SECRET_KEY="..."
+python scripts/download_hpg_ticks.py --start-date 2007-01-01 --end-date 2026-12-15
+```
+
+The collector resumes from existing daily files and completed dates recorded
+in `manifest.json`. It requests each date separately and follows
+`nextPageToken` until the server reports no next page.
+
+## GitHub Actions
+
+Use Actions → HPG DNSE tick backfill → Run workflow. Add
+`DNSE_API_KEY` and `DNSE_API_SECRET_KEY` under repository Settings → Secrets
+and variables → Actions. Results are published as a downloadable workflow
+artifact (90-day retention), not pushed into Git history, because multi-year
+tick data can exceed practical Git repository size limits.
+
+## Important limitations
+
+A requested date range is not proof of data availability. The collector
+records actual returned coverage; it does not synthesize missing trades or
+replace tick data with candles. A successful empty response is recorded
+separately from a failed request.

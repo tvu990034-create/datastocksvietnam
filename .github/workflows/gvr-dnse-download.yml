@@ -1,0 +1,102 @@
+name: GVR DNSE historical ticks
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: First date to query (GVR first traded on HOSE 2020-03-17)
+        required: true
+        default: "2020-03-17"
+        type: string
+      end_date:
+        description: Last date to query (blank means today, Vietnam time)
+        required: false
+        default: ""
+        type: string
+      boards:
+        description: Comma-separated DNSE boards
+        required: true
+        default: "G1,G4,T1,T3,T4,T6"
+        type: string
+  schedule:
+    - cron: "25 11 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gvr-dnse-historical-ticks
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check whether DNSE credentials are configured
+        id: credentials
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+        shell: bash
+        run: |
+          if [[ -z "$DNSE_API_KEY" || -z "$DNSE_API_SECRET" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Add DNSE_API_KEY and DNSE_API_SECRET under Settings > Secrets and variables > Actions."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.credentials.outputs.configured == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install DNSE SDK
+        if: steps.credentials.outputs.configured == 'true'
+        run: python -m pip install --upgrade pip -r GVR/requirements.txt
+
+      - name: Download GVR matched trades
+        id: download
+        if: steps.credentials.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+          DNSE_API_VERSION: "2026-07-23"
+          START_DATE: ${{ inputs.start_date || '2020-03-17' }}
+          END_DATE: ${{ inputs.end_date || '' }}
+          BOARDS: ${{ inputs.boards || 'G1,G4,T1,T3,T4,T6' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--start "$START_DATE" --boards "$BOARDS")
+          if [[ -n "$END_DATE" ]]; then
+            args+=(--end "$END_DATE")
+          fi
+          python GVR/download_ticks.py "${args[@]}"
+
+      - name: Commit downloaded records and coverage
+        if: always() && steps.credentials.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add GVR/data GVR/metadata/coverage.csv
+          if git diff --cached --quiet; then
+            echo "No new GVR records or coverage changes."
+            exit 0
+          fi
+          git commit -m "data: add GVR DNSE historical ticks"
+          git push
+
+      - name: Report download errors after saving partial coverage
+        if: steps.credentials.outputs.configured == 'true' && steps.download.outcome == 'failure'
+        run: |
+          echo "GVR download completed with errors. Check GVR/metadata/coverage.csv."
+          exit 1

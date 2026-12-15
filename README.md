@@ -21,3 +21,7 @@ running the collector.
 ## SAB tick data
 
 The `SAB/` directory contains a DNSE historical matched-trade collector, source catalogue, and a manual GitHub Actions workflow. The requested date range begins on SAB's first HOSE trading date (2016-12-06), but actual historical coverage depends on DNSE retention and account entitlement. Downloads are published as workflow artifacts rather than committed raw into Git history until redistribution terms are confirmed.
+
+## LPB tick data
+
+The `LPB/` directory contains the DNSE matched-trade downloader, source catalogue, and manual historical backfill workflow. The requested history begins on LPB's first trading day (2017-10-05); actual availability is determined from the generated coverage manifest. The workflow publishes raw daily/board partitions and `coverage.csv` as an artifact rather than committing potentially large provider data into Git history.

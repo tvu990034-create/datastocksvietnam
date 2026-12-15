@@ -317,8 +317,9 @@ def main() -> int:
     total_rows = 0
 
     with requests.Session() as session:
-        current = args.start
-        while current <= args.end:
+        # Work newest-to-oldest so a provider retention boundary does not erase recent progress.
+        current = args.end
+        while current >= args.start:
             if not args.include_weekends and current.weekday() >= 5:
                 current -= timedelta(days=1)
                 continue

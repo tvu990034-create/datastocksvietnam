@@ -1,0 +1,103 @@
+name: Download MCH DNSE historical ticks
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: First MCH trading date (UPCoM started 2017-01-05)
+        required: true
+        default: "2017-01-05"
+        type: string
+      end_date:
+        description: Last date, inclusive (blank means today, Vietnam time)
+        required: false
+        default: ""
+        type: string
+      boards:
+        description: Comma-separated DNSE boards; G1 is the main regular-lot tape
+        required: true
+        default: "G1"
+        type: string
+      request_pause:
+        description: Seconds between requests/pages
+        required: true
+        default: "0.25"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mch-dnse-historical-download
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify DNSE credentials are configured
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$DNSE_API_KEY" || -z "$DNSE_API_SECRET" ]]; then
+            echo "::error::Add DNSE_API_KEY and DNSE_API_SECRET as repository Actions secrets before running this workflow."
+            exit 1
+          fi
+
+      - name: Install DNSE SDK
+        run: python -m pip install --upgrade pip -r MCH/requirements.txt
+
+      - name: Download MCH matched trades
+        id: download
+        continue-on-error: true
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+          DNSE_API_VERSION: "2026-07-23"
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--start "${{ inputs.start_date }}" --boards "${{ inputs.boards }}" --pause "${{ inputs.request_pause }}")
+          end_date="${{ inputs.end_date }}"
+          if [[ -n "$end_date" ]]; then
+            args+=(--end "$end_date")
+          fi
+          python MCH/download_ticks.py "${args[@]}"
+
+      - name: Commit downloaded data and coverage manifest
+        if: always()
+        env:
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add MCH/data MCH/metadata/coverage.csv
+          if git diff --cached --quiet; then
+            echo "No downloaded records or coverage updates to commit."
+            exit 0
+          fi
+          suffix="$END_DATE"
+          if [[ -z "$suffix" ]]; then suffix="today"; fi
+          git commit -m "data: add MCH DNSE ticks from $START_DATE to $suffix"
+          git push
+
+      - name: Report partial download errors
+        if: steps.download.outcome == 'failure'
+        run: |
+          echo "DNSE download ended with errors; inspect MCH/metadata/coverage.csv. Successful daily partitions were committed."
+          exit 1

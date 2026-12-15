@@ -1,6 +1,11 @@
 name: DNSE all-stock tick backfill
 
 on:
+  push:
+    paths:
+      - 'scripts/download_stock_ticks.py'
+      - 'requirements.txt'
+      - '.github/workflows/all-stock-tick-backfill.yml'
   workflow_dispatch:
     inputs:
       symbols:
@@ -37,8 +42,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  credentials:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check DNSE Actions secrets are configured
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
+        shell: bash
+        run: |
+          if [[ -z "$DNSE_API_KEY" || -z "$DNSE_API_SECRET" ]]; then
+            echo "::error::Missing DNSE_API_KEY or DNSE_API_SECRET (legacy alias DNSE_API_SECRET_KEY is also accepted). Add both under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "DNSE Actions secrets are present."
+
   download:
-    if: ${{ inputs.symbols == 'REPO' || contains(format(',{0},', inputs.symbols), format(',{0},', matrix.symbol)) }}
+    needs: credentials
+    if: ${{ needs.credentials.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.symbols == 'REPO' || contains(format(',{0},', inputs.symbols), format(',{0},', matrix.symbol))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:

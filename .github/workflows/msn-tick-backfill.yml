@@ -1,0 +1,82 @@
+name: Backfill MSN DNSE trades
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Inclusive start date (YYYY-MM-DD); MSN first traded 2009-11-05"
+        required: true
+        default: "2009-11-05"
+        type: string
+      end_date:
+        description: "Inclusive end date (YYYY-MM-DD); leave blank for today in Vietnam"
+        required: false
+        default: ""
+        type: string
+      board:
+        description: "HOSE board: G1 regular lot; T1/T3 negotiated; G4/T4/T6 odd-lot/after-hours"
+        required: true
+        default: "G1"
+        type: choice
+        options:
+          - G1
+          - G4
+          - T1
+          - T3
+          - T4
+          - T6
+
+permissions:
+  contents: write
+
+concurrency:
+  group: msn-dnse-tick-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download MSN matched trades from DNSE
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+          DNSE_API_VERSION: ${{ vars.DNSE_API_VERSION }}
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+          BOARD: ${{ inputs.board }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DNSE_API_KEY" || { echo "Missing Actions secret: DNSE_API_KEY"; exit 1; }
+          test -n "$DNSE_API_SECRET" || { echo "Missing Actions secret: DNSE_API_SECRET"; exit 1; }
+          if [[ -n "$END_DATE" ]]; then
+            python MSN/download_dnse_trades.py --start-date "$START_DATE" --end-date "$END_DATE" --board "$BOARD"
+          else
+            python MSN/download_dnse_trades.py --start-date "$START_DATE" --board "$BOARD"
+          fi
+
+      - name: Commit downloaded partitions and coverage manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add MSN/data MSN/metadata/coverage.json
+          if git diff --cached --quiet; then
+            echo "No new data or manifest changes to commit."
+          else
+            git commit -m "Backfill MSN DNSE trades ($START_DATE to ${END_DATE:-today})"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi

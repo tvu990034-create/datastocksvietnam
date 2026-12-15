@@ -1,0 +1,10 @@
+{
+  "symbol": "MWG",
+  "name": "Mobile World Investment Corporation",
+  "exchange": "HOSE",
+  "market_id": "STO",
+  "isin": "VN000000MWG0",
+  "currency": "VND",
+  "first_trading_date": "2014-07-14",
+  "source": "HOSE listing information; DNSE market-data API"
+}

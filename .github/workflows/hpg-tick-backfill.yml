@@ -6,7 +6,7 @@ on:
       start_date:
         description: Inclusive start date (YYYY-MM-DD); first try the earliest desired year
         required: true
-        default: "2007-01-01"
+        default: "2007-11-15"
         type: string
       end_date:
         description: Inclusive end date (YYYY-MM-DD); leave blank to use today's UTC date

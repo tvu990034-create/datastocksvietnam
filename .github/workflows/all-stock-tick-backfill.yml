@@ -1,6 +1,9 @@
 name: DNSE all-stock tick backfill
 
 on:
+  push:
+    paths:
+      - ".github/run-dnse-all-stocks"
   workflow_dispatch:
     inputs:
       symbols:

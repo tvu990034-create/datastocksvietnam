@@ -223,6 +223,42 @@ def parse_boards(value: str) -> list[str]:
     return list(dict.fromkeys(boards))
 
 
+
+def write_coverage() -> None:
+    """Summarize the latest status per date/board grouped by calendar year."""
+    if not MANIFEST.exists():
+        return
+    latest: dict[tuple[str, str], dict[str, str]] = {}
+    with MANIFEST.open("r", newline="", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            if row.get("symbol") == SYMBOL:
+                latest[(row.get("date", ""), row.get("board", ""))] = row
+    grouped: dict[tuple[str, str], list[dict[str, str]]] = {}
+    for (day_text, board), row in latest.items():
+        if len(day_text) >= 4:
+            grouped.setdefault((day_text[:4], board), []).append(row)
+    output = ROOT / "metadata" / "coverage.csv"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    columns = ["year", "board", "first_trade_date", "last_trade_date",
+               "days_with_trades", "empty_days", "error_days", "total_records"]
+    with output.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer.writeheader()
+        for (year, board), rows in sorted(grouped.items()):
+            dates = sorted(row["date"] for row in rows
+                           if row.get("status") == "ok" and int(row.get("records") or 0) > 0)
+            writer.writerow({
+                "year": year, "board": board,
+                "first_trade_date": dates[0] if dates else "",
+                "last_trade_date": dates[-1] if dates else "",
+                "days_with_trades": len(dates),
+                "empty_days": sum(row.get("status") == "empty" for row in rows),
+                "error_days": sum(row.get("status") == "error" for row in rows),
+                "total_records": sum(int(row.get("records") or 0) for row in rows
+                                     if row.get("status") == "ok"),
+            })
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Download MBB historical matched trades from DNSE."
@@ -287,6 +323,7 @@ def main() -> int:
                 time.sleep(args.pause)
         current += timedelta(days=1)
 
+    write_coverage()
     print(
         f"Completed scan {args.start}..{args.end}; boards={','.join(boards)}; "
         f"errors={errors}; manifest={MANIFEST}",

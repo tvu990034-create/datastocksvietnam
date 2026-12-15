@@ -76,7 +76,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Download ${{matrix.symbol} ticks from DNSE
+      - name: Download ${{ matrix.symbol }} ticks from DNSE
         env:
           DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
           DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
@@ -94,7 +94,7 @@ jobs:
           if [[ -n "$END_DATE" ]]; then ARGS+=(--end-date "$END_DATE"); fi
           python scripts/download_stock_ticks.py "${ARGS[@]}"
 
-      - name: Commit ${{matrix.symbol} tick data and coverage
+      - name: Commit ${{ matrix.symbol }} tick data and coverage
         if: always()
         env:
           SYMBOL: ${{ matrix.symbol }}

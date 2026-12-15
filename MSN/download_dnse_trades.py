@@ -80,18 +80,19 @@ def request_json(path: str, query: dict, api_key: str, api_secret: str,
     signing target; the path is, matching DNSE's official SDK implementation.
     """
     url = f"{BASE_URL}{path}?{urlencode(query)}"
-    date_value, signature = make_signature(api_key, api_secret, "GET", path)
-    headers = {
-        DATE_HEADER_NAME: date_value,
-        "X-Signature": signature,
-        "x-api-key": api_key,
-        "version": api_version,
-        "Accept": "application/json",
-        "User-Agent": "datastocksvietnam-msn-backfill/1.0",
-    }
-    request = Request(url, headers=headers, method="GET")
 
     for attempt in range(retries):
+        # Generate a fresh Date, nonce, and signature on every retry.
+        date_value, signature = make_signature(api_key, api_secret, "GET", path)
+        headers = {
+            DATE_HEADER_NAME: date_value,
+            "X-Signature": signature,
+            "x-api-key": api_key,
+            "version": api_version,
+            "Accept": "application/json",
+            "User-Agent": "datastocksvietnam-msn-backfill/1.0",
+        }
+        request = Request(url, headers=headers, method="GET")
         try:
             with urlopen(request, timeout=45) as response:
                 raw = response.read().decode("utf-8")
@@ -424,7 +425,7 @@ def main():
     args = parse_args()
     api_key = os.getenv("DNSE_API_KEY", "").strip()
     api_secret = os.getenv("DNSE_API_SECRET", "").strip()
-    api_version = os.getenv("DNSE_API_VERSION", DEFAULT_API_VERSION).strip()
+    api_version = (os.getenv("DNSE_API_VERSION") or DEFAULT_API_VERSION).strip()
     if not api_key or not api_secret:
         raise SystemExit(
             "Missing DNSE_API_KEY or DNSE_API_SECRET environment variable. "

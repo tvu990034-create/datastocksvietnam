@@ -1,0 +1,81 @@
+name: SAB tick data download
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "First Vietnam trading date (YYYY-MM-DD)"
+        required: true
+        default: "2016-12-06"
+        type: string
+      end_date:
+        description: "Last Vietnam date, inclusive (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-15"
+        type: string
+      board:
+        description: "DNSE trading board"
+        required: true
+        default: "G1"
+        type: choice
+        options:
+          - G1
+          - G4
+          - T1
+          - T3
+          - T4
+          - T6
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+      DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+      DATE_HEADER: X-Aux-Date
+    steps:
+      - name: Check credentials are configured
+        shell: bash
+        run: |
+          if [[ -z "$DNSE_API_KEY" || -z "$DNSE_API_SECRET" ]]; then
+            echo "::error::Set DNSE_API_KEY and DNSE_API_SECRET in repository Actions secrets."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: SAB/requirements.txt
+
+      - name: Install collector dependencies
+        run: python -m pip install -r SAB/requirements.txt
+
+      - name: Download SAB matched trades
+        env:
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+          BOARD: ${{ inputs.board }}
+        run: |
+          python SAB/collect_dnse_ticks.py \
+            --start "$START_DATE" \
+            --end "$END_DATE" \
+            --board "$BOARD"
+
+      - name: Upload compressed data artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAB-tick-data-${{ inputs.board }}-${{ inputs.start_date }}-to-${{ inputs.end_date }}
+          path: |
+            SAB/data/manifest.csv
+            SAB/data/ticks/
+          if-no-files-found: error
+          retention-days: 30

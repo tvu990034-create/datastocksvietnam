@@ -1,0 +1,88 @@
+name: Download HDB DNSE historical ticks
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: First date to query (HDB first traded on HOSE 2018-01-05)
+        required: true
+        default: "2018-01-05"
+        type: string
+      end_date:
+        description: Last date to query (blank means today, Vietnam time)
+        required: false
+        default: ""
+        type: string
+      boards:
+        description: Comma-separated DNSE boards
+        required: true
+        default: "G1"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hdb-dnse-historical-download
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install DNSE SDK
+        run: python -m pip install --upgrade pip -r HDB/requirements.txt
+
+      - name: Download HDB matched trades
+        id: download
+        continue-on-error: true
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+          DNSE_API_VERSION: "2026-07-23"
+          START_DATE: ${{ inputs.start_date || '2018-01-05' }}
+          END_DATE: ${{ inputs.end_date || '' }}
+          BOARDS: ${{ inputs.boards || 'G1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--start "$START_DATE" --boards "$BOARDS")
+          if [[ -n "$END_DATE" ]]; then
+            args+=(--end "$END_DATE")
+          fi
+          python HDB/download_ticks.py "${args[@]}"
+
+      - name: Commit returned data and coverage manifest
+        if: always()
+        env:
+          START_DATE: ${{ inputs.start_date || '2018-01-05' }}
+          END_DATE: ${{ inputs.end_date || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add HDB/data HDB/metadata/coverage.csv
+          if git diff --cached --quiet; then
+            echo "No downloaded records or coverage updates to commit."
+            exit 0
+          fi
+          suffix="$END_DATE"
+          if [[ -z "$suffix" ]]; then suffix="through today"; fi
+          git commit -m "data: add HDB DNSE ticks from $START_DATE to $suffix"
+          git push
+
+      - name: Report downloader failure after saving partial coverage
+        if: steps.download.outcome == 'failure'
+        run: |
+          echo "DNSE download had errors. See HDB/metadata/coverage.csv for per-date coverage."
+          exit 1

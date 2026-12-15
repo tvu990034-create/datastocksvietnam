@@ -13,4 +13,11 @@ Run the manually triggered workflow
 [`HPG DNSE tick backfill`](.github/workflows/hpg-tick-backfill.yml) after adding
 the repository Actions secrets `DNSE_API_KEY` and `DNSE_API_SECRET_KEY`.
 The workflow publishes its output as a downloadable Actions artifact; it does
-not commit potentially large market-data files into Git history.
+not commit potentially large market-data files into Git history. DNSE's public
+documentation specifies one-day query windows and paginated results, but does
+not state historical retention for HPG. Actual coverage must be verified by
+running the collector.
+
+## SAB tick data
+
+The `SAB/` directory contains a DNSE historical matched-trade collector, source catalogue, and a manual GitHub Actions workflow. The requested date range begins on SAB's first HOSE trading date (2016-12-06), but actual historical coverage depends on DNSE retention and account entitlement. Downloads are published as workflow artifacts rather than committed raw into Git history until redistribution terms are confirmed.

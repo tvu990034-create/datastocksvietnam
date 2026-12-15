@@ -78,6 +78,16 @@ MCH/
 
 Each JSONL record is a raw matched trade returned by DNSE. The script appends one gzip member per successfully fetched date. The coverage manifest records date, symbol, board, status, row count, page count, output path, retrieval timestamp, and errors.
 
+## Run from GitHub Actions
+
+The manual workflow is `.github/workflows/mch-dnse-download.yml`:
+1. Add newly rotated `DNSE_API_KEY` and `DNSE_API_SECRET` under repository Settings → Secrets and variables → Actions.
+2. Open Actions → **Download MCH DNSE historical ticks** → Run workflow.
+3. Use start date `2017-01-05`, end date blank for today, and board `G1` for the main regular-lot trade tape.
+4. The workflow commits returned compressed records and updates `MCH/metadata/coverage.csv`. Inspect the manifest for the oldest successful date and any API errors.
+
+This workflow is manual to avoid starting a large multi-year backfill unexpectedly. The workflow cannot download anything unless the two repository Actions secrets are configured.
+
 ## Data quality and interpretation
 
 - Preserve raw records and provider `marketId`; do not relabel UPCoM data as HOSE.

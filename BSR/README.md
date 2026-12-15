@@ -98,3 +98,24 @@ These are not merged into the tick files. Daily bars must not be relabelled as t
 ## Credentials and data handling
 
 Use `DNSE_API_KEY` and `DNSE_API_SECRET` environment variables or repository secrets in a private automation environment. Never commit secrets. Confirm DNSE's applicable data-use terms before publicly redistributing raw trade records.
+
+
+## Public daily OHLCV backup (separate from ticks)
+
+A second importer uses DNSE's public Entrade chart endpoint:
+
+`https://services.entrade.com.vn/chart-api/v2/ohlcs/stock`
+
+This source does not require DNSE API credentials and returns **daily OHLCV candles only**. It is not tick-by-tick data and is never stored under the tick partitions.
+
+Install/run:
+
+```bash
+python BSR/download_eod.py --start-year 2018
+```
+
+Files are stored as `BSR/data/eod/YYYY/BSR_daily_YYYY.csv.gz`, with price values converted from thousand VND to VND. The GitHub Actions workflow attempts to populate/update this daily history automatically. It also runs the tick importer only when repository Actions secrets `DNSE_API_KEY` and `DNSE_API_SECRET` are configured.
+
+Source implementation reference: [ternlabs/vn-market-data DNSE source](https://github.com/ternlabs/vn-market-data/blob/main/sources/dnse.py).
+
+**Coverage and semantics:** daily candles do not preserve individual trade timestamps, individual match quantities, or aggressor side. Do not use them as a substitute for tick data.

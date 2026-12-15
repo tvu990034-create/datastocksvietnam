@@ -35,7 +35,9 @@ Open **Actions → DNSE all-stock tick backfill → Run workflow**.
 - `boards=G1` collects regular-lot matched trades. Set `ALL` to request all
   six DNSE boards (G1, G4, T1, T3, T4, T6). Board data stays partitioned.
 - Keep `request_pause` at or above 0.4 seconds unless DNSE confirms a different
-  request budget for the key.
+  request budget for the key. DNSE also publishes a daily quota of 100,000
+  historical-trades requests per key; selecting `ALL` multiplies calls across
+  six boards and may require multiple workflow runs to complete.
 
 The workflow runs one ticker at a time, resumes completed dates, retries
 transient request failures, and commits successful raw daily files plus the
@@ -61,8 +63,9 @@ first/last timestamps, retrieval time, and errors. Status values:
 
 The requested date range is not a promise of available history. DNSE's
 historical-trades endpoint accepts at most one calendar day per request and
-uses `nextPageToken` for pagination; published documentation does not promise
-that every account can retrieve every date since a stock's listing. Use the
+uses `nextPageToken` for pagination. DNSE publishes limits of 10,000 historical-
+trades requests per hour and 100,000 per day per key. Published documentation
+also does not promise that every account can retrieve every date since a stock's listing. Use the
 manifest to establish the actual oldest/latest returned records and gaps.
 Do not interpret EMPTY as proof that DNSE retains all dates, and do not fill
 missing ticks with OHLCV bars, interpolated values, or synthetic trades.

@@ -1,6 +1,9 @@
 name: DNSE all-stock tick backfill
 
 on:
+  push:
+    paths:
+      - ".github/run-dnse-all-stocks"
   workflow_dispatch:
     inputs:
       symbols:
@@ -117,7 +120,7 @@ jobs:
           SYMBOL: ${{ matrix.symbol }}
           START_DATE: ${{ inputs.start_date }}
           END_DATE: ${{ inputs.end_date }}
-          BOARDS: ${{ inputs.boards || 'G1' }}
+          BOARDS: ${{ inputs.boards || 'ALL' }}
           REQUEST_PAUSE: ${{ inputs.request_pause || '0.4' }}
         shell: bash
         run: |

@@ -1,0 +1,12 @@
+# Local credentials
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Temporary downloads / partial monthly partitions
+*.tmp
+*.part

@@ -1,0 +1,66 @@
+name: Download ACB DNSE historical trades
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: First date to query (YYYY-MM-DD)
+        required: true
+        default: '2006-01-01'
+        type: string
+      end_date:
+        description: Last date to query (YYYY-MM-DD)
+        required: true
+        default: '2026-12-15'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: acb-dnse-historical-download
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: data/ACB/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r data/ACB/requirements.txt
+
+      - name: Download ACB trade prints from DNSE
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+        run: >-
+          python data/ACB/scripts/download_dnse_trades.py
+          --start "$START_DATE"
+          --end "$END_DATE"
+
+      - name: Commit downloaded data and manifest
+        env:
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/ACB/trades data/ACB/logs
+          if git diff --cached --quiet; then
+            echo 'No new data or manifest changes to commit.'
+            exit 0
+          fi
+          git commit -m "data: sync ACB DNSE trades ${START_DATE} to ${END_DATE}"
+          git push

@@ -83,7 +83,10 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add SAB/data/manifest.csv SAB/data/ticks/
+          git add SAB/data/manifest.csv
+          if [[ -d "SAB/data/ticks" ]]; then
+            git add SAB/data/ticks/
+          fi
           if git diff --cached --quiet; then
             echo "No new SAB tick records to commit."
             exit 0

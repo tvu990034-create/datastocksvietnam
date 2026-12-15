@@ -33,9 +33,7 @@ $env:DNSE_API_VERSION="2026-07-23"
 # export DNSE_API_SECRET="your_api_secret"
 # export DNSE_API_VERSION="2026-07-23"
 
-python LPB/scripts/download_dnse_trades.py \
-  --start 2017-10-05 \
-  --end 2026-12-15
+python LPB/scripts/download_dnse_trades.py --start 2017-10-05
 ```
 
 By default the downloader fetches all six board types. Use `--boards G1` to fetch only continuous round-lot matching trades. It skips weekends, paginates each day/board request, retries transient HTTP failures, and can resume without overwriting files already downloaded.

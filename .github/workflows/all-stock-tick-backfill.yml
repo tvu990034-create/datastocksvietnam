@@ -1,13 +1,13 @@
 name: DNSE all-stock tick backfill
 
 on:
-  push:
-    paths:
-      - 'scripts/download_stock_ticks.py'
-      - 'requirements.txt'
-      - '.github/workflows/all-stock-tick-backfill.yml'
   workflow_dispatch:
     inputs:
+      symbols:
+        description: "REPO = all 14 repository tickers; or comma-separated symbols such as MBB,HPG,ACB"
+        required: true
+        default: "REPO"
+        type: string
       start_date:
         description: "Override start date for every selected ticker (blank = ticker-specific first trading date)"
         required: false
@@ -24,7 +24,7 @@ on:
         default: "G1"
         type: string
       request_pause:
-        description: "Pause between API requests; keep at least 0.4s for DNSE's hourly limit"
+        description: "Pause between API requests; do not set below 0.4 seconds"
         required: true
         default: "0.4"
         type: string
@@ -37,10 +37,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  credentials:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      symbols: ${{ steps.matrix.outputs.symbols }}
     steps:
-      - name: Check DNSE Actions secrets are configured
+      - name: Check DNSE Actions secrets
         env:
           DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
           DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
@@ -52,30 +54,44 @@ jobs:
           fi
           echo "DNSE Actions secrets are present."
 
+      - name: Validate symbols and create matrix
+        id: matrix
+        env:
+          REQUESTED_SYMBOLS: ${{ inputs.symbols || 'REPO' }}
+        shell: bash
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import os
+          import sys
+
+          all_symbols = [
+              "ACB", "BID", "BSR", "CTG", "FPT", "GAS", "HDB",
+              "HPG", "LPB", "MBB", "MCH", "MSN", "MWG", "SAB",
+          ]
+          raw = os.environ.get("REQUESTED_SYMBOLS", "REPO").strip()
+          if raw.upper() == "REPO":
+              selected = all_symbols
+          else:
+              selected = list(dict.fromkeys(x.strip().upper() for x in raw.split(",") if x.strip()))
+
+          unknown = sorted(set(selected) - set(all_symbols))
+          if not selected or unknown:
+              print(f"Invalid/unknown symbols: {unknown or raw}", file=sys.stderr)
+              sys.exit(2)
+
+          print("symbols=" + json.dumps(selected))
+          PY
+
   download:
-    needs: credentials
-    if: ${{ needs.credentials.result == 'success' }}
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        symbol:
-          - ACB
-          - BID
-          - BSR
-          - CTG
-          - FPT
-          - GAS
-          - HDB
-          - HPG
-          - LPB
-          - MBB
-          - MCH
-          - MSN
-          - MWG
-          - SAB
+        symbol: ${{ fromJSON(needs.prepare.outputs.symbols) }}
     steps:
       - name: Check out latest main branch
         uses: actions/checkout@v4
@@ -97,6 +113,7 @@ jobs:
           DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
           DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
           DNSE_API_VERSION: "2026-07-23"
+          DATE_HEADER: "X-Aux-Date"
           SYMBOL: ${{ matrix.symbol }}
           START_DATE: ${{ inputs.start_date }}
           END_DATE: ${{ inputs.end_date }}

@@ -70,7 +70,7 @@ jobs:
           if [[ -n "$END_DATE" ]]; then
             args+=(--end "$END_DATE")
           fi
-          python CTG/download_ticks.py "\${args[@]}"
+          python CTG/download_ticks.py "${args[@]}"
 
       - name: Commit returned data and coverage manifest
         if: always()

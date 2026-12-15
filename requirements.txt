@@ -1,3 +1,4 @@
 requests>=2.31,<3
 dnse-sdk-openapi
 websockets>=12,<16
+msgpack>=1,<2

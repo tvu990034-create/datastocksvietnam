@@ -38,7 +38,9 @@ The collector preserves the DNSE trade response fields:
 totalVolumeTraded, grossTradeAmount, highestPrice, lowestPrice, openPrice, time`
 
 Each output row also includes `trade_date` and `source`. Time values are
-preserved in the format returned by DNSE (Vietnam time, GMT+7).
+preserved in the format returned by DNSE (Vietnam time, GMT+7). The collector
+does not deduplicate on timestamp/price/quantity/side, because two distinct
+prints can legitimately share those values.
 
 ## Run locally
 
@@ -56,9 +58,8 @@ The collector resumes from existing daily files and completed dates recorded
 in `manifest.json`. It requests each date separately and follows
 `nextPageToken` until the server reports no next page. Authentication follows
 DNSE's HMAC-SHA256 signing scheme using a fresh nonce and the `X-Aux-Date`
-header required by the trade endpoint. See the [authentication guide]
-(https://developers.dnse.com.vn/docs/guide/intro/authentication/) and [API
-version policy](https://developers.dnse.com.vn/docs/guide/versioning/api/).
+header required by the trade endpoint. See the [authentication guide](https://developers.dnse.com.vn/docs/guide/intro/authentication/)
+and [API version policy](https://developers.dnse.com.vn/docs/guide/versioning/api/).
 
 ## GitHub Actions
 

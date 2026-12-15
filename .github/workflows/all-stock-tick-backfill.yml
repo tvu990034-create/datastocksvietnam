@@ -1,0 +1,118 @@
+name: DNSE all-stock tick backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "REPO = all 14 stock folders; otherwise comma-separated subset"
+        required: true
+        default: "REPO"
+        type: string
+      start_date:
+        description: "Override start date for every selected ticker (blank = ticker-specific first trading date)"
+        required: false
+        default: ""
+        type: string
+      end_date:
+        description: "Inclusive end date (blank = today in Vietnam)"
+        required: false
+        default: ""
+        type: string
+      boards:
+        description: "G1 = regular-lot matched trades; ALL = all six boards"
+        required: true
+        default: "G1"
+        type: string
+      request_pause:
+        description: "Pause between API requests; keep at least 0.4s for DNSE's hourly limit"
+        required: true
+        default: "0.4"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dnse-all-stock-tick-backfill
+  cancel-in-progress: false
+
+jobs:
+  download:
+    if: ${{ inputs.symbols == 'REPO' || contains(format(',{0},', inputs.symbols), format(',{0},', matrix.symbol)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        symbol:
+          - ACB
+          - BID
+          - BSR
+          - CTG
+          - FPT
+          - GAS
+          - HDB
+          - HPG
+          - LPB
+          - MBB
+          - MCH
+          - MSN
+          - MWG
+          - SAB
+    steps:
+      - name: Check out latest main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Download @{matrix.symbol} ticks from DNSE
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
+          DNSE_API_VERSION: "2026-07-23"
+          SYMBOL: ${{ matrix.symbol }}
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+          BOARDS: ${{ inputs.boards }}
+          REQUEST_PAUSE: ${{ inputs.request_pause }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARGS=(--symbol "$SYMBOL" --boards "$BOARDS" --pause "$REQUEST_PAUSE")
+          if [[ -n "$START_DATE" ]]; then ARGS+=(--start-date "$START_DATE"); fi
+          if [[ -n "$END_DATE" ]]; then ARGS+=(--end-date "$END_DATE"); fi
+          python scripts/download_stock_ticks.py "\${ARGS[@]}"
+
+      - name: Commit @{matrix.symbol} tick data and coverage
+        if: always()
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ -d "$SYMBOL/data/raw/dnse/trades" ]]; then
+            git add -A -- "$SYMBOL/data/raw/dnse/trades"
+          fi
+          if [[ -f "$SYMBOL/metadata/dnse_tick_coverage.csv" ]]; then
+            git add -- "$SYMBOL/metadata/dnse_tick_coverage.csv"
+          fi
+          if git diff --cached --quiet; then
+            echo "No new $SYMBOL files or manifest changes."
+            exit 0
+          fi
+          git commit -m "data: backfill $SYMBOL DNSE matched trades"
+          git pull --rebase origin main
+          git push origin HEAD:main

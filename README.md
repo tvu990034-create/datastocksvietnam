@@ -27,8 +27,8 @@ a populated `.env` file. The checked-in `.env.example` contains placeholders onl
 
 Open **Actions → DNSE all-stock tick backfill → Run workflow**.
 
-- `symbols=REPO` runs every one of the 14 tickers. A comma-separated subset
-  such as `MBB,HPG,ACB` runs only those tickers.
+- `symbols=REPO` runs all 14 tickers. A comma-separated subset such as
+  `MBB,HPG,ACB` runs only those tickers.
 - Leave `start_date` blank to use each ticker's first trading date recorded
   in the repository. Set a date to override it for all selected tickers.
 - Leave `end_date` blank to use today's date in Vietnam.
@@ -41,7 +41,11 @@ Open **Actions → DNSE all-stock tick backfill → Run workflow**.
 
 The workflow runs one ticker at a time, resumes completed dates, retries
 transient request failures, and commits successful raw daily files plus the
-coverage manifest to the matching ticker directory.
+coverage manifest to the matching ticker directory. Any unresolved date/board
+errors make that ticker's job fail visibly while preserving successful files
+and the manifest; re-run the workflow to retry those errors. The workflow is
+manual-only so editing downloader code cannot unexpectedly start a large
+historical backfill.
 
 ### Output and coverage
 

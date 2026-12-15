@@ -1,6 +1,10 @@
 name: Download CTG DNSE historical ticks
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ctg-dnse-download.yml"
   workflow_dispatch:
     inputs:
       start_date:
@@ -46,12 +50,12 @@ jobs:
         id: download
         continue-on-error: true
         env:
-          DNSE_API_KEY: \${{ secrets.DNSE_API_KEY }}
-          DNSE_API_SECRET: \${{ secrets.DNSE_API_SECRET }}
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
           DNSE_API_VERSION: "2026-07-23"
-          START_DATE: \${{ inputs.start_date }}
-          END_DATE: \${{ inputs.end_date }}
-          BOARDS: \${{ inputs.boards }}
+          START_DATE: ${{ inputs.start_date || '2009-07-16' }}
+          END_DATE: ${{ inputs.end_date || '' }}
+          BOARDS: ${{ inputs.boards || 'G1,G4,T1,T3,T4,T6' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -64,8 +68,8 @@ jobs:
       - name: Commit returned data and coverage manifest
         if: always()
         env:
-          START_DATE: \${{ inputs.start_date }}
-          END_DATE: \${{ inputs.end_date }}
+          START_DATE: ${{ inputs.start_date || '2009-07-16' }}
+          END_DATE: ${{ inputs.end_date || '' }}
         shell: bash
         run: |
           set -euo pipefail

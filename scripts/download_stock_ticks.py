@@ -121,17 +121,23 @@ def get_day(
                     order="ASC",
                     next_page_token=token,
                 )
-                if status == 200:
-                    payload = decode_payload(status, body)
-                    break
-                detail = body.decode("utf-8", errors="replace") if isinstance(body, bytes) else str(body)
-                last_error = f"DNSE HTTP {status}: {detail[:800]}"
-                if status not in (429, 500, 502, 503, 504) or attempt >= retries:
-                    raise RuntimeError(last_error)
             except Exception as exc:
                 last_error = f"{type(exc).__name__}: {exc}"
                 if attempt >= retries:
                     raise RuntimeError(last_error) from exc
+                time.sleep(min(2 ** attempt, 30))
+                continue
+
+            if status == 200:
+                payload = decode_payload(status, body)
+                break
+
+            detail = body.decode("utf-8", errors="replace") if isinstance(body, bytes) else str(body)
+            last_error = f"DNSE HTTP {status}: {detail[:800]}"
+            if status not in (429, 500, 502, 503, 504):
+                raise RuntimeError(last_error)
+            if attempt >= retries:
+                raise RuntimeError(last_error)
             time.sleep(min(2 ** attempt, 30))
 
         if payload is None:

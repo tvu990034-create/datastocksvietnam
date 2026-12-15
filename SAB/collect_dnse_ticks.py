@@ -320,7 +320,7 @@ def main() -> int:
         current = args.start
         while current <= args.end:
             if not args.include_weekends and current.weekday() >= 5:
-                current += timedelta(days=1)
+                current -= timedelta(days=1)
                 continue
 
             output = (
@@ -333,7 +333,7 @@ def main() -> int:
             )
             if output.exists() and not args.overwrite:
                 skipped += 1
-                current += timedelta(days=1)
+                current -= timedelta(days=1)
                 continue
 
             print(f"[{current.isoformat()}] board={args.board}", flush=True)
@@ -348,9 +348,16 @@ def main() -> int:
                 timeout=args.timeout,
                 delay=args.delay,
             )
-            saved_path = write_daily_file(rows, args.board, current)
-            relative_path = saved_path.relative_to(ROOT).as_posix()
-            status = "ok" if rows else "empty"
+            if rows:
+                saved_path = write_daily_file(rows, args.board, current)
+                relative_path = saved_path.relative_to(ROOT).as_posix()
+                checksum = sha256_file(saved_path)
+                status = "ok"
+            else:
+                # Record an empty market session in the manifest; do not create empty tick files.
+                relative_path = ""
+                checksum = ""
+                status = "empty"
             entry = {
                 "trade_date": current.isoformat(),
                 "board_id": args.board,
@@ -359,7 +366,7 @@ def main() -> int:
                 "relative_file": relative_path,
                 "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
                 "status": status,
-                "sha256": sha256_file(saved_path),
+                "sha256": checksum,
             }
             update_manifest(entry)
 
@@ -369,7 +376,7 @@ def main() -> int:
                 f"  rows={len(rows)} pages={page_count} status={status} file={relative_path}",
                 flush=True,
             )
-            current += timedelta(days=1)
+            current -= timedelta(days=1)
             if args.delay > 0:
                 time.sleep(args.delay)
 

@@ -1,8 +1,0 @@
-{
-  "symbol": "MSN",
-  "source": "DNSE OpenAPI GET /price/{symbol}/trades",
-  "timezone": "Asia/Ho_Chi_Minh (GMT+7)",
-  "status": "not_downloaded",
-  "months": {},
-  "note": "Setup only. No historical tick/trade rows have been downloaded yet."
-}

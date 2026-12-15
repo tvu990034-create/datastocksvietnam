@@ -1,6 +1,10 @@
 name: SAB tick data download
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sab-tick-download.yml"
   workflow_dispatch:
     inputs:
       start_date:
@@ -27,7 +31,7 @@ on:
           - T6
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   download:
@@ -37,7 +41,13 @@ jobs:
       DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
       DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
       DATE_HEADER: X-Aux-Date
+      START_DATE: ${{ inputs.start_date || '2016-12-06' }}
+      END_DATE: ${{ inputs.end_date || '2026-12-15' }}
+      BOARD: ${{ inputs.board || 'G1' }}
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Check credentials are configured
         shell: bash
         run: |
@@ -45,9 +55,6 @@ jobs:
             echo "::error::Set DNSE_API_KEY and DNSE_API_SECRET in repository Actions secrets."
             exit 1
           fi
-
-      - name: Check out repository
-        uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -60,22 +67,37 @@ jobs:
         run: python -m pip install -r SAB/requirements.txt
 
       - name: Download SAB matched trades
-        env:
-          START_DATE: ${{ inputs.start_date }}
-          END_DATE: ${{ inputs.end_date }}
-          BOARD: ${{ inputs.board }}
         run: |
           python SAB/collect_dnse_ticks.py \
             --start "$START_DATE" \
             --end "$END_DATE" \
             --board "$BOARD"
 
+      - name: Commit downloaded tick files
+        if: always()
+        shell: bash
+        run: |
+          if [[ ! -f "SAB/data/manifest.csv" ]]; then
+            echo "No checked-out workspace or manifest; skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SAB/data/manifest.csv SAB/data/ticks/
+          if git diff --cached --quiet; then
+            echo "No new SAB tick records to commit."
+            exit 0
+          fi
+          git commit -m "data: backfill SAB DNSE matched trades"
+          git push
+
       - name: Upload compressed data artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SAB-tick-data-${{ inputs.board }}-${{ inputs.start_date }}-to-${{ inputs.end_date }}
+          name: SAB-tick-data-${{ env.BOARD }}-${{ env.START_DATE }}-to-${{ env.END_DATE }}
           path: |
             SAB/data/manifest.csv
             SAB/data/ticks/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30

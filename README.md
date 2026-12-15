@@ -5,9 +5,9 @@ Vietnamese listed-equity market data and reproducible ingestion tools.
 ## DNSE matched-trade ticks for repository stocks
 
 The manual workflow [DNSE all-stock tick backfill](.github/workflows/all-stock-tick-backfill.yml)
-collects historical matched-trade records for the 14 ticker folders already in
-this repository: ACB, BID, BSR, CTG, FPT, GAS, HDB, HPG, LPB, MBB, MCH, MSN,
-MWG, and SAB.
+collects historical matched-trade records for the 15 ticker folders already in
+this repository: ACB, BID, BSR, CTG, FPT, GAS, GVR, HDB, HPG, LPB, MBB, MCH,
+MSN, MWG, and SAB.
 
 ### One-time setup
 
@@ -74,7 +74,7 @@ manifest to establish the actual oldest/latest returned records and gaps.
 Do not interpret EMPTY as proof that DNSE retains all dates, and do not fill
 missing ticks with OHLCV bars, interpolated values, or synthetic trades.
 
-This workflow covers the 14 stock symbols in this repository, not every
+This workflow covers the 15 stock symbols in this repository, not every
 Vietnam-listed security. Confirm DNSE's data-use and redistribution terms
 before making any raw-data repository public.
 
@@ -99,3 +99,10 @@ catalogue, and a manual historical backfill workflow. Its requested history
 begins on LPB's first trading day (2017-10-05), subject to actual DNSE
 availability. That dedicated workflow publishes raw partitions and a coverage
 manifest as an artifact.
+
+## GVR tick data
+
+The `GVR/` directory contains the ticker metadata and uses the shared
+multi-stock DNSE downloader. Its requested history begins on GVR's first HOSE
+trading day (2020-03-17), subject to actual DNSE retention and account
+entitlement.

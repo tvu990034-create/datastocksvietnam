@@ -133,8 +133,21 @@ def main() -> int:
         raise SystemExit("Set DNSE_API_KEY and DNSE_API_SECRET in the environment.")
     session = requests.Session()
 
+    completed = set()
+    if LOG.exists():
+        try:
+            manifest = pd.read_csv(LOG)
+            completed = set(
+                manifest.loc[manifest["status"].isin(["ok", "empty"]), "date"].astype(str)
+            )
+        except Exception:
+            completed = set()
+
     current = args.start
     while current <= args.end:
+        if current.isoformat() in completed:
+            current += timedelta(days=1)
+            continue
         rows = None
         last_error = ""
         for attempt in range(args.retry):

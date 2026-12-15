@@ -1,6 +1,11 @@
 name: GVR DNSE historical ticks
 
 on:
+  push:
+    branches: [data/gvr-dnse-historical-ticks]
+    paths:
+      - "GVR/**"
+      - ".github/workflows/gvr-dnse-download.yml"
   workflow_dispatch:
     inputs:
       start_date:

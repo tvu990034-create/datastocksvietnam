@@ -169,7 +169,6 @@ def fetch_day(
     max_pages: int,
 ) -> tuple[list[dict[str, Any]], int]:
     rows: list[dict[str, Any]] = []
-    seen_keys: set[tuple[str, str, str, str, str]] = set()
     seen_tokens: set[str] = set()
     token: str | None = None
     pages = 0
@@ -189,16 +188,9 @@ def fetch_day(
             row = {field: trade.get(field) for field in FIELDS if field not in ("trade_date", "source")}
             row["trade_date"] = day.isoformat()
             row["source"] = "DNSE"
-            key = (
-                str(row.get("time", "")),
-                str(row.get("symbol", "")),
-                str(row.get("matchPrice", "")),
-                str(row.get("matchQtty", "")),
-                str(row.get("side", "")),
-            )
-            if key not in seen_keys:
-                seen_keys.add(key)
-                rows.append(row)
+            # Do not deduplicate by time/price/quantity/side: two genuine prints
+            # can share all of those fields when timestamps have millisecond precision.
+            rows.append(row)
 
         next_token = payload.get("nextPageToken")
         if not next_token:
@@ -290,6 +282,7 @@ def main() -> int:
     errors = 0
     current = start_day
     total_rows = 0
+    requested_days = 0
 
     while current <= end_day:
         day_text = current.isoformat()
@@ -303,6 +296,9 @@ def main() -> int:
             current += timedelta(days=1)
             continue
 
+        if requested_days and args.request_pause > 0:
+            time.sleep(args.request_pause)
+        requested_days += 1
         print(f"[FETCH] {day_text}", flush=True)
         started = time.monotonic()
         try:

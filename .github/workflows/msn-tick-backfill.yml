@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       start_date:
-        description: First MSN trading date (UPCoM started 2009-11-05)
+        description: First MSN trading date on HOSE (2009-11-05)
         required: true
-        default: "2017-01-05"
+        default: "2009-11-05"
         type: string
       end_date:
         description: Last date, inclusive (blank means today, Vietnam time)

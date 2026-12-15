@@ -54,11 +54,11 @@ jobs:
 
       - name: Download BID trade prints from DNSE
         env:
-          DNSE_API_KEY: \${{ secrets.DNSE_API_KEY }}
-          DNSE_API_SECRET: \${{ secrets.DNSE_API_SECRET }}
-          START_DATE: \${{ inputs.start_date }}
-          END_DATE: \${{ inputs.end_date }}
-          BOARD: \${{ inputs.board }}
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET }}
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+          BOARD: ${{ inputs.board }}
         run: |
           python data/BID/scripts/download_dnse_trades.py \
             --start "$START_DATE" \
@@ -67,13 +67,14 @@ jobs:
 
       - name: Commit downloaded data and manifest
         env:
-          START_DATE: \${{ inputs.start_date }}
-          END_DATE: \${{ inputs.end_date }}
-          BOARD: \${{ inputs.board }}
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
+          BOARD: ${{ inputs.board }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/BID/trades data/BID/logs
+          mkdir -p data/BID/trades data/BID/logs
+          git add -A data/BID/trades data/BID/logs
           if git diff --cached --quiet; then
             echo 'No new data or manifest changes to commit.'
             exit 0

@@ -20,9 +20,13 @@ DNSE OpenAPI:
 - The API supports `boardId`, `from`, `to`, `limit`, and `nextPageToken`. Requests are made one Vietnam calendar day at a time and every pagination page is followed.
 - A maximum one-day request interval is a query constraint, not a promise that years of history remain available. Coverage must be measured from actual provider responses.
 
-## Other public sources searched
+## Public GitHub, Hugging Face, and alternative sources checked
 
-Searches of public GitHub repositories and Hugging Face dataset listings did not identify a provenance-verifiable, multi-year raw MSN matched-trade archive that could safely be added as source data.
+The searches did not identify a provenance-verifiable, free multi-year raw MSN matched-trade archive. The following results are useful but are **not** raw historical tick archives:
+
+- `ternlabs/vn-market-data` on GitHub describes a current-session trade tape, not years of historical executions: https://github.com/ternlabs/vn-market-data
+- `datnkhptit/vn-stock-ohlcv` on Hugging Face is a gated Vietnam **OHLCV** dataset, not a matched-trade tick dataset: https://huggingface.co/datasets/datnkhptit/vn-stock-ohlcv
+- DataCedar's MSN page describes daily bars and minute bars from its own collection start, with full history requiring a paid tier. These are bars, not individual exchange executions: https://datacedar.com/vi/markets/hose/msn
 
 A public research note mentions a Simplize tick-history endpoint, but also reports restrictive provider terms for dataset creation / reuse. It was not added to the collector, and no Simplize records are copied into this repository:
 - Research note: https://github.com/hungson175/vnfin/blob/main/docs/research/2026-06-18-vn-historical-price-scraping-sources.md

@@ -151,7 +151,7 @@ def write_month(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Download BSR historical DNSE trade ticks.")
     parser.add_argument("--start", type=parse_date, default=DEFAULT_START)
-    parser.add_argument("--end", type=parse_date, default=date.today())
+    parser.add_argument("--end", type=parse_date, default=datetime.now(VN_TZ).date())
     parser.add_argument("--boards", default="G1", help="Comma-separated DNSE boards; default: G1")
     parser.add_argument("--limit", type=int, default=100, help="Page size passed to DNSE (default: 100)")
     parser.add_argument("--sleep", type=float, default=0.25, help="Pause between pages, in seconds")

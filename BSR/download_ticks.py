@@ -24,6 +24,7 @@ from dnse import DNSEClient
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 DEFAULT_START = date(2018, 3, 1)
+COVERAGE_FIELDS = ["date", "boardId", "http_status", "tick_count", "page_count", "market_ids"]
 DATA_FIELDS = [
     "time",
     "symbol",
@@ -156,6 +157,16 @@ def write_month(
     tmp_path.replace(path)
 
 
+def write_coverage(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    with tmp_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COVERAGE_FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    tmp_path.replace(path)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Download BSR historical DNSE trade ticks.")
     parser.add_argument("--start", type=parse_date, default=DEFAULT_START)
@@ -209,11 +220,13 @@ def main() -> int:
         for year, month in year_months:
             for board in boards:
                 partition = args.output / str(year) / f"BSR_{board}_{year}-{month:02d}.csv.gz"
-                if partition.exists() and not args.overwrite:
-                    print(f"SKIP {partition} (already exists)")
+                coverage_path = args.output / str(year) / f"BSR_{board}_{year}-{month:02d}_coverage.csv"
+                if partition.exists() and coverage_path.exists() and not args.overwrite:
+                    print(f"SKIP {partition} (partition and coverage report already exist)")
                     continue
 
                 monthly_rows: list[dict[str, Any]] = []
+                monthly_coverage: list[dict[str, Any]] = []
                 total_pages = 0
                 queried_days = 0
                 for day in month_dates(year, month, args.start, args.end):
@@ -221,14 +234,25 @@ def main() -> int:
                     monthly_rows.extend(day_rows)
                     total_pages += pages
                     queried_days += 1
+                    market_ids = sorted({str(row.get("marketId")) for row in day_rows if row.get("marketId")})
+                    monthly_coverage.append({
+                        "date": day.isoformat(),
+                        "boardId": board,
+                        "http_status": 200,
+                        "tick_count": len(day_rows),
+                        "page_count": pages,
+                        "market_ids": ",".join(market_ids),
+                    })
                     print(f"{day} {board}: {len(day_rows)} ticks across {pages} page(s)")
                     if args.sleep:
                         time.sleep(args.sleep)
 
                 write_month(partition, monthly_rows)
+                write_coverage(coverage_path, monthly_coverage)
                 print(
                     f"DONE {partition}: {len(monthly_rows)} ticks; "
-                    f"{queried_days} weekdays queried; {total_pages} page(s)"
+                    f"{queried_days} weekdays queried; {total_pages} page(s). "
+                    f"Coverage: {coverage_path}"
                 )
     except KeyboardInterrupt:
         print("Interrupted. Completed monthly partitions are safe to resume.", file=sys.stderr)

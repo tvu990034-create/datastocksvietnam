@@ -4,6 +4,10 @@ This folder stores actual matched-trade prints for MBB (Military Commercial Join
 
 MBB's first trading day was **2011-11-01**. This is the earliest date scanned by default, not a guarantee that DNSE retains every trade since listing.
 
+## Current archive status
+
+**The tick archive has not been populated yet.** The repository currently contains the downloader and empty data directory only. Do not treat the manifest template or coverage template as downloaded market records. The initial GitHub Actions runs failed before producing data; configure the two DNSE repository secrets and run the workflow after verifying they are present.
+
 ## Layout
 ```
 MBB/

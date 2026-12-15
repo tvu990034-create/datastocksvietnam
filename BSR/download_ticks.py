@@ -98,16 +98,24 @@ def fetch_day(
     pages = 0
 
     while True:
-        status, body = client.get_trades(
-            symbol="BSR",
-            board_id=board,
-            from_date=start_ts,
-            to_date=end_ts,
-            limit=limit,
-            order="ASC",
-            next_page_token=next_token,
-            dry_run=False,
-        )
+        for attempt in range(6):
+            status, body = client.get_trades(
+                symbol="BSR",
+                board_id=board,
+                from_date=start_ts,
+                to_date=end_ts,
+                limit=limit,
+                order="ASC",
+                next_page_token=next_token,
+                dry_run=False,
+            )
+            if status == 200:
+                break
+            if status not in (429, 500, 502, 503, 504) or attempt == 5:
+                parse_response(status, body)
+            delay = min(60.0, 1.0 * (2 ** attempt))
+            print(f"HTTP {status} for {day} / {board}; retrying in {delay:.0f}s", file=sys.stderr)
+            time.sleep(delay)
         payload = parse_response(status, body)
         page_trades = payload.get("trades", [])
         if not isinstance(page_trades, list):

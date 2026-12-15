@@ -3,6 +3,7 @@ name: DNSE all-stock tick backfill
 on:
   push:
     paths:
+      - ".github/workflows/all-stock-tick-backfill.yml"
       - ".github/run-dnse-all-stocks"
   workflow_dispatch:
     inputs:
@@ -24,7 +25,7 @@ on:
       boards:
         description: "G1 = regular-lot matched trades; ALL = all six boards"
         required: true
-        default: "G1"
+        default: "ALL"
         type: string
       request_pause:
         description: "Pause between API requests; do not set below 0.4 seconds"
@@ -40,66 +41,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare:
-    runs-on: ubuntu-latest
-    outputs:
-      symbols: ${{ steps.matrix.outputs.symbols }}
-    steps:
-      - name: Check DNSE Actions secrets
-        env:
-          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
-          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
-        shell: bash
-        run: |
-          if [[ -z "$DNSE_API_KEY" || -z "$DNSE_API_SECRET" ]]; then
-            echo "::error::Missing DNSE_API_KEY or DNSE_API_SECRET (legacy alias DNSE_API_SECRET_KEY is also accepted). Add both under Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-          echo "DNSE Actions secrets are present."
-
-      - name: Validate symbols and create matrix
-        id: matrix
-        env:
-          REQUESTED_SYMBOLS: ${{ inputs.symbols || 'REPO' }}
-        shell: bash
-        run: |
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          import os
-          import sys
-
-          all_symbols = [
-              "ACB", "BID", "BSR", "CTG", "FPT", "GAS", "HDB",
-              "HPG", "LPB", "MBB", "MCH", "MSN", "MWG", "SAB",
-          ]
-          raw = os.environ.get("REQUESTED_SYMBOLS", "REPO").strip()
-          if raw.upper() == "REPO":
-              selected = all_symbols
-          else:
-              selected = list(dict.fromkeys(x.strip().upper() for x in raw.split(",") if x.strip()))
-
-          unknown = sorted(set(selected) - set(all_symbols))
-          if not selected or unknown:
-              print(f"Invalid/unknown symbols: {unknown or raw}", file=sys.stderr)
-              sys.exit(2)
-
-          print("symbols=" + json.dumps(selected))
-          PY
-
   download:
-    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        symbol: ${{ fromJSON(needs.prepare.outputs.symbols) }}
+        symbol:
+          - ACB
+          - BID
+          - BSR
+          - CTG
+          - FPT
+          - GAS
+          - HDB
+          - HPG
+          - LPB
+          - MBB
+          - MCH
+          - MSN
+          - MWG
+          - SAB
     steps:
       - name: Check out latest main branch
         uses: actions/checkout@v4
         with:
           ref: main
+
+      - name: Check DNSE Actions secrets
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$DNSE_API_KEY" || -z "$DNSE_API_SECRET" ]]; then
+            echo "::error::Missing DNSE_API_KEY or DNSE_API_SECRET. Add them in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "DNSE credential variables are present."
 
       - name: Set up Python
         uses: actions/setup-python@v5

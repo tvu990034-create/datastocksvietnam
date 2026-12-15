@@ -13,4 +13,7 @@ Run the manually triggered workflow
 [`HPG DNSE tick backfill`](.github/workflows/hpg-tick-backfill.yml) after adding
 the repository Actions secrets `DNSE_API_KEY` and `DNSE_API_SECRET_KEY`.
 The workflow publishes its output as a downloadable Actions artifact; it does
-not commit potentially large market-data files into Git history.
+not commit potentially large market-data files into Git history. DNSE's public
+documentation specifies one-day query windows and paginated results, but does
+not state historical retention for HPG. Actual coverage must be verified by
+running the collector.

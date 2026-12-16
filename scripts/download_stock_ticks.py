@@ -44,6 +44,24 @@ FIRST_TRADING_DATE = {
     "MWG": date(2014, 7, 14),
     "SAB": date(2016, 12, 6),
     "GVR": date(2020, 3, 17),
+    # VN30 remainder (added 2026-12). Approximate HOSE listing dates used as
+    # request start hints only; DNSE OpenAPI retention was observed to begin
+    # 2026-03-25, so earlier dates return EMPTY and are skipped on resume.
+    "SHB": date(2017, 3, 1),
+    "SSB": date(2021, 9, 1),
+    "SSI": date(2007, 7, 1),
+    "STB": date(2009, 9, 1),
+    "TCX": date(2025, 1, 2),
+    "TCB": date(2018, 6, 1),
+    "VCB": date(2006, 12, 1),
+    "VHM": date(2018, 5, 1),
+    "VIB": date(2017, 7, 1),
+    "VIC": date(2018, 8, 1),
+    "VJC": date(2017, 1, 1),
+    "VNM": date(2006, 12, 1),
+    "VPB": date(2009, 8, 1),
+    "VPL": date(2023, 8, 1),
+    "VRE": date(2016, 11, 1),
 }
 
 MANIFEST_FIELDS = [

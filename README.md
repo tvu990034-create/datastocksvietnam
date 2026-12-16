@@ -5,9 +5,21 @@ Vietnamese listed-equity market data and reproducible ingestion tools.
 ## DNSE matched-trade ticks for repository stocks
 
 The manual workflow [DNSE all-stock tick backfill](.github/workflows/all-stock-tick-backfill.yml)
-collects historical matched-trade records for the 15 ticker folders already in
-this repository: ACB, BID, BSR, CTG, FPT, GAS, GVR, HDB, HPG, LPB, MBB, MCH,
-MSN, MWG, and SAB.
+collects historical matched-trade records for the 30 ticker folders in this
+repository: the original 15 (ACB, BID, BSR, CTG, FPT, GAS, GVR, HDB, HPG, LPB,
+MBB, MCH, MSN, MWG, SAB) plus the 15 remaining VN30 constituents added
+2026-12-16 (SHB, SSB, SSI, STB, TCX, TCB, VCB, VHM, VIB, VIC, VJC, VNM, VPB,
+VPL, VRE — current VN30 basket effective 2026-08-03 per HOSE's July 2026
+review: MCH/TCX in, TPB/PLX out, BSR in via May 2026 control-area replacement
+of DGC).
+
+The dedicated workflow
+[DNSE VN30 remainder tick backfill](.github/workflows/vn30-remaining-tick-backfill.yml)
+runs only the 15 new tickers with quota-friendly defaults: board `G1` and
+`start_date=2026-03-25` (the earliest date DNSE OpenAPI was observed to
+retain). Push a commit touching `.github/run-dnse-vn30-remaining` or run the
+workflow manually to start/resume it; it is resumable via each ticker's
+`metadata/dnse_tick_coverage.csv`.
 
 ### One-time setup
 

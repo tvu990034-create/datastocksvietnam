@@ -1,0 +1,171 @@
+name: DNSE VN30 remainder tick backfill
+
+# Backfills the 15 VN30 constituents added to this repository on 2026-12:
+# SHB, SSB, SSI, STB, TCX, TCB, VCB, VHM, VIB, VIC, VJC, VNM, VPB, VPL, VRE.
+#
+# Defaults are deliberately quota-friendly: board G1 only (regular-lot matched
+# trades, same scope as the ACB backfill) and start_date 2026-03-25, the
+# earliest date DNSE OpenAPI was observed to retain. Running ALL boards or an
+# earlier start multiplies requests against the ~100k/day key quota.
+
+on:
+  push:
+    paths:
+      - ".github/run-dnse-vn30-remaining"
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "REPO = the 15 VN30 remainder tickers; or comma-separated subset"
+        required: true
+        default: "REPO"
+        type: string
+      start_date:
+        description: "Override start date (blank = 2026-03-25 DNSE retention floor)"
+        required: false
+        default: ""
+        type: string
+      end_date:
+        description: "Inclusive end date (blank = today in Vietnam)"
+        required: false
+        default: ""
+        type: string
+      boards:
+        description: "G1 = regular-lot matched trades; ALL = all six DNSE boards"
+        required: true
+        default: "G1"
+        type: string
+      request_pause:
+        description: "Pause between API requests; do not set below 0.4 seconds"
+        required: true
+        default: "0.4"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dnse-vn30-remainder-tick-backfill-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      symbols: ${{ steps.set-matrix.outputs.symbols }}
+    steps:
+      - name: Validate ticker selection
+        id: set-matrix
+        env:
+          REQUESTED_SYMBOLS: ${{ inputs.symbols || 'REPO' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+
+          allowed = [
+              "SHB", "SSB", "SSI", "STB", "TCB", "TCX", "VCB", "VHM",
+              "VIB", "VIC", "VJC", "VNM", "VPB", "VPL", "VRE",
+          ]
+          requested = os.environ["REQUESTED_SYMBOLS"].strip().upper()
+
+          if requested in ("REPO", "ALL"):
+              selected = allowed
+          else:
+              selected = list(dict.fromkeys(
+                  part.strip() for part in requested.split(",") if part.strip()
+              ))
+              invalid = sorted(set(selected) - set(allowed))
+              if not selected:
+                  raise SystemExit("Select REPO or provide at least one ticker.")
+              if invalid:
+                  raise SystemExit(
+                      "Unknown ticker(s): " + ", ".join(invalid)
+                      + ". Supported: " + ", ".join(allowed)
+                  )
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("symbols=" + json.dumps(selected) + "\n")
+          print("Selected tickers: " + ", ".join(selected))
+          PY
+
+  download:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        symbol: ${{ fromJSON(needs.prepare.outputs.symbols) }}
+    steps:
+      - name: Check out latest main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check DNSE Actions secrets
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$DNSE_API_KEY" || -z "$DNSE_API_SECRET" ]]; then
+            echo "::error::Missing DNSE_API_KEY or DNSE_API_SECRET. Add them in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "DNSE credential variables are present."
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Download ${{ matrix.symbol }} ticks from DNSE
+        env:
+          DNSE_API_KEY: ${{ secrets.DNSE_API_KEY }}
+          DNSE_API_SECRET: ${{ secrets.DNSE_API_SECRET || secrets.DNSE_API_SECRET_KEY }}
+          DNSE_API_VERSION: "2026-07-23"
+          DATE_HEADER: "X-Aux-Date"
+          SYMBOL: ${{ matrix.symbol }}
+          START_DATE: ${{ inputs.start_date || '2026-03-25' }}
+          END_DATE: ${{ inputs.end_date }}
+          BOARDS: ${{ inputs.boards || 'G1' }}
+          REQUEST_PAUSE: ${{ inputs.request_pause || '0.4' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARGS=(--symbol "$SYMBOL" --boards "$BOARDS" --pause "$REQUEST_PAUSE")
+          if [[ -n "$START_DATE" ]]; then ARGS+=(--start-date "$START_DATE"); fi
+          if [[ -n "$END_DATE" ]]; then ARGS+=(--end-date "$END_DATE"); fi
+          python scripts/download_stock_ticks.py "${ARGS[@]}"
+
+      - name: Commit ${{ matrix.symbol }} tick data and coverage
+        if: always()
+        env:
+          SYMBOL: ${{ matrix.symbol }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ -d "$SYMBOL/data/raw/dnse/trades" ]]; then
+            git add -A -- "$SYMBOL/data/raw/dnse/trades"
+          fi
+          if [[ -f "$SYMBOL/metadata/dnse_tick_coverage.csv" ]]; then
+            git add -- "$SYMBOL/metadata/dnse_tick_coverage.csv"
+          fi
+          if git diff --cached --quiet; then
+            echo "No new $SYMBOL files or manifest changes."
+            exit 0
+          fi
+          git commit -m "data: backfill $SYMBOL DNSE matched trades"
+          git pull --rebase origin main
+          git push origin HEAD:main
